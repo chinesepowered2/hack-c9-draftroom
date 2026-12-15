@@ -255,9 +255,33 @@ owner may move the remaining non-code work to another harness; log any such swit
 4. **Qodana in GitHub Actions** (JetBrains' inspection engine in CI): a workflow with a free linter that needs no
    token (for example the Python community linter for `pipeline/`; check JetBrains' docs for which linters are free).
    Keep the report clean and commit `qodana.yaml`.
-5. **Credits:** AI Ultimate is generous but finite, and the owner will not buy more. Check `air limit` or Junie's
-   usage after every milestone. If less than 20% of the monthly allowance remains, say so in `docs/needs-user.md`,
-   switch to giving Junie only the highest-value tasks, and carry the rest yourself.
+5. **Credits, and Junie on Fireworks Nexus as the second model source:**
+   - AI Ultimate is generous but finite, and the owner will not buy more. Check `air limit` or Junie's usage after
+     every milestone.
+   - **Nexus profile.** If `FIREWORKS_API_KEY` is in `.env`, create a Junie custom model profile at
+     `.junie/models/nexus.json`. Commit it; the key stays an environment reference, never a literal:
+     `{"id": "auto", "displayName": "Fireworks Nexus Auto", "providerName": "Fireworks", "baseUrl":
+     "https://api.fireworks.ai/inference/v1/chat/completions", "apiType": "OpenAICompletion", "apiKey":
+     "${FIREWORKS_API_KEY}"}`.
+     - Select it with `--model custom:nexus`.
+     - Docs: junie.jetbrains.com/docs/custom-llm-models.html and docs.fireworks.ai/nexus/apis-and-sdks.md.
+     - Nexus Auto picks a Fireworks open model per turn. Never add Anthropic or OpenAI provider keys to it.
+     - Nexus keeps zero data retention, which satisfies the GRID license.
+   - **Running on Nexus:** start Junie **without** `JUNIE_API_KEY` in its environment
+     (`env -u JUNIE_API_KEY junie --model custom:nexus ...`). That way no JetBrains credits are used and no JetBrains
+     built-in model handles helper tasks.
+   - **Which model for what:**
+     - `gemini-pro` for the work that decides the result: architecture, the Fearless engine, the win model,
+       recommendation logic, UI and design quality, and final reviews.
+     - `custom:nexus` for mechanical or high-volume work: boilerplate, test scaffolding, docs drafts, repeated
+       fix-and-rerun loops, video assembly scripts.
+     - If Nexus output is weaker on a task (failed tool calls, loops, wrong edits), move that task back to
+       `gemini-pro`.
+     - Log the model per run.
+   - **When credits run low:** if less than 20% of the monthly allowance remains, say so in `docs/needs-user.md`,
+     keep `gemini-pro` for the highest-value tasks only, and move the rest to `custom:nexus`.
+   - **When Nexus pauses:** Nexus Pro has a usage cap that pauses until its window resets. If that happens, wait,
+     or continue on `gemini-pro`, and note it in the build log.
 6. **Data license:** turn off every option in JetBrains tools that shares or retains inputs for training (the GRID
    license requires it).
 7. **The record:** `docs/jetbrains.md` lists every JetBrains tool used, what it did, and links to the evidence:
@@ -281,6 +305,7 @@ owner may move the remaining non-code work to another harness; log any such swit
       junie.jetbrains.com, account.jetbrains.com, and the JetBrains AI endpoints Junie and Air call (*.jetbrains.com,
       *.jetbrains.ai)
     - **Champion data:** ddragon.leagueoflegends.com (Riot Data Dragon static data)
+    - **Second model source:** api.fireworks.ai (Fireworks Nexus, for Junie's custom model profile)
     - **Narration:** api.elevenlabs.io
 
   The harness's own model provider (for example Fireworks Nexus) is the owner's choice and outside this brief.
