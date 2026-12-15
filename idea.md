@@ -189,10 +189,12 @@ Use JetBrains tools for real work and leave evidence a judge can check. The owne
 Pack** (every JetBrains IDE) and **JetBrains AI Ultimate** (AI credits for Junie and Air). Record what worked and what
 did not in `docs/build-log.md`.
 
-**Division of labor.** **Junie writes the application code**: the pipeline, the model, the web app and the tests. You
-(the harness running this VM) plan the work, write Junie's task prompts, review every diff, run the checks, and write
-the docs and the video. If you are Junie yourself, do the work directly. If Junie cannot run, or its credits run low,
-you continue the build yourself and log why; never let Junie block the work.
+**Who does the work.** The owner normally runs this brief **in Junie itself**, as the VM's harness, pinned to the
+model rule below. In that case you are Junie: do everything directly (code, checks, docs, video), and use the IDE's
+MCP tools, Air and Qodana as described. If another harness runs this brief instead, it drives Junie headless (item 1)
+so that **Junie writes the application code** (the pipeline, the win model, the web app and the tests), while the
+harness plans, reviews every diff, runs the checks and writes the docs and the video. If Junie's credits run low, the
+owner may move the remaining non-code work to another harness; log any such switch in `docs/build-log.md`.
 
 1. **Junie, the main builder:**
    - **Install:** `curl -fsSL https://junie.jetbrains.com/install.sh | bash`.
@@ -202,10 +204,19 @@ you continue the build yourself and log why; never let Junie block the work.
      --output-format json --log-prompt-usage "<task>"`. Add `--session-id ... --resume` to continue a session.
      `junie --help` and junie.jetbrains.com/docs/parameters.html list every flag.
    - **Model rule, strict:** the JetBrains credits must **never be spent on Claude or any other Anthropic model**.
-     - Always pass `--model` explicitly; never rely on the default, which is chosen dynamically and may be a Claude
-       model.
-     - First choice: the strongest **Gemini** model Junie offers. Otherwise use the strongest non-Anthropic model
-       (OpenAI GPT or a JetBrains model). Read the current aliases on junie.jetbrains.com/docs (model selection).
+     - Always pin the model with `--model` (or `JUNIE_MODEL`). Never run on the default or on a `mix.*` preset
+       (`mix.lite`, `mix.normal`, `mix.hard`, `mix.frontier`): JetBrains curates and changes those, and they may use
+       Claude.
+     - **Primary model: `gemini-pro`** (Gemini 3.1 Pro Preview at the time of writing).
+     - **Allowed alternative: `gpt`** (GPT-6.1 Sol), for Junie's code reviews, a second opinion, or a task where
+       Gemini struggles.
+     - Optional `gemini-flash` for cheap mechanical tasks.
+     - **Forbidden:** `sonnet`, `opus`, `fable` and any other Anthropic model.
+     - Run `junie list-models` at stage 0, confirm the aliases still map to Google and OpenAI models, and record the
+       output in `docs/build-log.md`.
+     - Junie's internal helper model comes from the same provider as the primary model, so pinning Gemini keeps the
+       helpers off Claude.
+     - Leave the reasoning effort at its default unless a task clearly needs more.
      - Write the model id in every log entry, and check the usage logs to confirm that no Anthropic model was used.
    - **Guidelines:** write Junie's guidelines in `AGENTS.md` at the root (Junie reads it), with domain rules in
      `.junie/rules/` (for example the Fearless rules and the data policy), and commit `.junie/` without secrets.
