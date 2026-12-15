@@ -1,0 +1,44 @@
+# Keys
+.env
+.env.*
+!.env.example
+
+# Dependencies and builds
+node_modules/
+dist/
+build/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+coverage/
+test-results/
+playwright-report/
+
+# Sky's The Limit 2026 hackathon data: licensed, must not be committed
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+# Decompressed copies or extracts built from the data
+*.parquet
+*.sqlite
+*.duckdb
+*.duckdb.wal
+
+# Rendered media (videos go in GitHub releases)
+*.mp4
+*.webm
+*.mp3
+*.wav
+demo/footage/
+
+# IDE user-specific files (shareable .idea files are committed)
+.idea/workspace.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.idea/dataSources.local.xml
+.idea/dataSources/
+
+# OS
+.DS_Store
+Thumbs.db
