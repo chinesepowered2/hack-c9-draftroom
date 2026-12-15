@@ -190,7 +190,7 @@ Pack** (every JetBrains IDE) and **JetBrains AI Ultimate** (AI credits for Junie
 did not in `docs/build-log.md`.
 
 **Who does the work.** The owner normally runs this brief **in Junie itself**, as the VM's harness, pinned to the
-model rule below. In that case you are Junie: do everything directly (code, checks, docs, video), and use the IDE's
+model rule below (Gemini 4 Neon through JetBrains AI, or Fireworks Nexus when the owner says so). In that case you are Junie: do everything directly (code, checks, docs, video), and use the IDE's
 MCP tools, Air and Qodana as described. If another harness runs this brief instead, it drives Junie headless (item 1)
 so that **Junie writes the application code** (the pipeline, the win model, the web app and the tests), while the
 harness plans, reviews every diff, runs the checks and writes the docs and the video. If Junie's credits run low, the
@@ -204,19 +204,21 @@ owner may move the remaining non-code work to another harness; log any such swit
      --output-format json --log-prompt-usage "<task>"`. Add `--session-id ... --resume` to continue a session.
      `junie --help` and junie.jetbrains.com/docs/parameters.html list every flag.
    - **Model rule, strict:** the JetBrains credits must **never be spent on Claude or any other Anthropic model**.
+     - **Model source, in this order:**
+       1. **If the owner's prompt names a model source, follow it.** "Neon" means `--model gemini-4-neon` through
+          JetBrains AI; "Nexus" means `--model custom:nexus` (see item 5).
+       2. Otherwise, use **`gemini-4-neon`** (Gemini 4 Neon) through JetBrains AI while AI credits are available.
+       3. When the credits run out, or the owner says so, switch to **`custom:nexus`** (Fireworks Nexus Auto) for
+          everything.
      - Always pin the model with `--model` (or `JUNIE_MODEL`). Never run on the default or on a `mix.*` preset
        (`mix.lite`, `mix.normal`, `mix.hard`, `mix.frontier`): JetBrains curates and changes those, and they may use
        Claude.
-     - **Primary model: `gemini-pro`** (Gemini 3.1 Pro Preview at the time of writing).
-     - **Allowed alternative: `gpt`** (GPT-6.1 Sol), for Junie's code reviews, a second opinion, or a task where
-       Gemini struggles.
-     - Optional `gemini-flash` for cheap mechanical tasks.
      - **Forbidden:** `sonnet`, `opus`, `fable` and any other Anthropic model.
-     - Run `junie list-models` at stage 0, confirm the aliases still map to Google and OpenAI models, and record the
-       output in `docs/build-log.md`.
+     - Run `junie list-models` at stage 0, confirm `gemini-4-neon` is listed, and record the output in
+       `docs/build-log.md`. The aliases in Junie's online docs are out of date; trust `list-models`.
      - Junie's internal helper model comes from the same provider as the primary model, so pinning Gemini keeps the
        helpers off Claude.
-     - Leave the reasoning effort at its default unless a task clearly needs more.
+     - Leave the reasoning effort at its default (`medium`) unless a task clearly needs more (`high` or `xhigh`).
      - Write the model id in every log entry, and check the usage logs to confirm that no Anthropic model was used.
    - **Guidelines:** write Junie's guidelines in `AGENTS.md` at the root (Junie reads it), with domain rules in
      `.junie/rules/` (for example the Fearless rules and the data policy), and commit `.junie/` without secrets.
@@ -255,33 +257,31 @@ owner may move the remaining non-code work to another harness; log any such swit
 4. **Qodana in GitHub Actions** (JetBrains' inspection engine in CI): a workflow with a free linter that needs no
    token (for example the Python community linter for `pipeline/`; check JetBrains' docs for which linters are free).
    Keep the report clean and commit `qodana.yaml`.
-5. **Credits, and Junie on Fireworks Nexus as the second model source:**
+5. **Credits, and Fireworks Nexus as the fallback model source:**
    - AI Ultimate is generous but finite, and the owner will not buy more. Check `air limit` or Junie's usage after
-     every milestone.
-   - **Nexus profile.** If `FIREWORKS_API_KEY` is in `.env`, create a Junie custom model profile at
-     `.junie/models/nexus.json`. Commit it; the key stays an environment reference, never a literal:
-     `{"id": "auto", "displayName": "Fireworks Nexus Auto", "providerName": "Fireworks", "baseUrl":
+     every milestone, and record it in `docs/air-usage.md`.
+   - **Nexus profile.** If `FIREWORKS_API_KEY` is in `.env`, create a Junie custom model profile at stage 0 so the
+     fallback is ready: `.junie/models/nexus.json`. Commit it; the key stays an environment reference, never a
+     literal: `{"id": "auto", "displayName": "Fireworks Nexus Auto", "providerName": "Fireworks", "baseUrl":
      "https://api.fireworks.ai/inference/v1/chat/completions", "apiType": "OpenAICompletion", "apiKey":
      "${FIREWORKS_API_KEY}"}`.
      - Select it with `--model custom:nexus`.
+     - Test it once with a tiny task.
      - Docs: junie.jetbrains.com/docs/custom-llm-models.html and docs.fireworks.ai/nexus/apis-and-sdks.md.
      - Nexus Auto picks a Fireworks open model per turn. Never add Anthropic or OpenAI provider keys to it.
      - Nexus keeps zero data retention, which satisfies the GRID license.
    - **Running on Nexus:** start Junie **without** `JUNIE_API_KEY` in its environment
      (`env -u JUNIE_API_KEY junie --model custom:nexus ...`). That way no JetBrains credits are used and no JetBrains
      built-in model handles helper tasks.
-   - **Which model for what:**
-     - `gemini-pro` for the work that decides the result: architecture, the Fearless engine, the win model,
-       recommendation logic, UI and design quality, and final reviews.
-     - `custom:nexus` for mechanical or high-volume work: boilerplate, test scaffolding, docs drafts, repeated
-       fix-and-rerun loops, video assembly scripts.
-     - If Nexus output is weaker on a task (failed tool calls, loops, wrong edits), move that task back to
-       `gemini-pro`.
-     - Log the model per run.
-   - **When credits run low:** if less than 20% of the monthly allowance remains, say so in `docs/needs-user.md`,
-     keep `gemini-pro` for the highest-value tasks only, and move the rest to `custom:nexus`.
-   - **When Nexus pauses:** Nexus Pro has a usage cap that pauses until its window resets. If that happens, wait,
-     or continue on `gemini-pro`, and note it in the build log.
+   - **Switch to Nexus** only when:
+     - the owner's prompt says so, or
+     - the JetBrains credits are exhausted, or Junie returns quota errors.
+
+     Write the switch, its date and the reason in `docs/build-log.md` and `docs/needs-user.md`.
+   - **Quality on Nexus:** if Nexus Auto output is weaker on a task (failed tool calls, loops, wrong edits), break the
+     task into smaller steps with tighter acceptance tests, and review its diffs more strictly.
+   - **When Nexus pauses:** Nexus Pro has a usage cap that pauses until its window resets. If that happens, wait for
+     the reset (or until the owner says the credits are back), and note it in the build log. Never buy anything.
 6. **Data license:** turn off every option in JetBrains tools that shares or retains inputs for training (the GRID
    license requires it).
 7. **The record:** `docs/jetbrains.md` lists every JetBrains tool used, what it did, and links to the evidence:
