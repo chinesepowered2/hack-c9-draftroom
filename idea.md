@@ -326,6 +326,8 @@ so or the credits run out). Qwen Code's own model is separate from Junie's and n
 - Build, type check, lint and tests pass before every push. TypeScript strict, no type casts.
 - No em dashes anywhere: UI copy, docs, README, Devpost text, commit messages.
 - Before every push, scan the whole history for keys and for data files (section 3).
+- Never use Vercel Blob, Vercel KV or any hosted storage: the owner's Blob quota is used up. Everything ships as static
+  files in the build output, and per-user state lives in the browser.
 - Keep `docs/build-log.md` (decisions, problems, what was verified) and `docs/needs-user.md` (only things that need
   the owner), newest first.
 - No analytics, no third-party scripts, no external fonts at runtime (bundle them). The app must work offline once
