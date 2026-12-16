@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "pycharm": {
+      "url": "http://127.0.0.1:64462/stream",
+      "headers": {
+        "IJ_MCP_SERVER_PROJECT_PATH": "/workspace/hack-c9-draftroom"
+      },
+      "timeout": 180000
+    }
+  }
+}

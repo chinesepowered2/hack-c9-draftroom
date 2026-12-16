@@ -35,9 +35,14 @@ retention. Your part, in your JetBrains account:
 
 ## 3. JetBrains IDE activation (PyCharm / WebStorm / DataGrip on the VM)
 
-The IDEs are installed and run for inspections. Signing them in to your All Products Pack license needs your
-JetBrains account in a browser. Until then some Pro features may be limited. If usage shows a license prompt
-I will note it here with the exact step. (Inspections and format work without it.)
+Installed at `~/ide/` (2026.3.1). Measured status:
+- **PyCharm** runs under Xvfb without activation (free tier) and its built-in **MCP server works** (I use its
+  inspections, run configurations and refactorings through MCP).
+- **WebStorm GUI refuses to open a project without a license** ("Activate your license to continue"). Its
+  headless `inspect.sh` and `format.sh` DO work unlicensed, so web inspections run through those meanwhile.
+- Signing in to your All Products Pack needs your JetBrains account in a browser. Same three options as the
+  Air login above; if you pick the desktop route we can activate all three IDEs in one sitting. The
+  "Free non-commercial use" option asks for usage-statistics sharing, so I did not accept it (GRID opt-out).
 
 ## 4. Git identity (informational)
 
