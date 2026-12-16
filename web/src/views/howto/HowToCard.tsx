@@ -111,9 +111,27 @@ export function HowToCard({ card, rank, copied, onCopy }: HowToCardProps) {
         <span className={styles['openContext']} data-testid={`howto-open-${card.championId}`}>
           {card.openContextText}
         </span>
+        {card.g2Open.lowSample ? (
+          <span
+            className={styles['statLowSample']}
+            data-testid={`howto-open-low-sample-${card.championId}`}
+            data-low-sample="true"
+          >
+            Low sample
+          </span>
+        ) : null}
         <span className={styles['overallContext']} data-testid={`howto-overall-${card.championId}`}>
           {card.overallContextText}
         </span>
+        {card.overallG1.lowSample ? (
+          <span
+            className={styles['statLowSample']}
+            data-testid={`howto-overall-low-sample-${card.championId}`}
+            data-low-sample="true"
+          >
+            Low sample
+          </span>
+        ) : null}
       </div>
     </article>
   );

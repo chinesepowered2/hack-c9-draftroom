@@ -61,11 +61,11 @@ export function SeriesStrip() {
     >
       <div className={styles['gamesRow']}>
         <div className={styles['scoreSummary']} data-testid="series-score">
-          <span className={styles['scoreTeamBlue']}>{blueShort}</span>
+          <SideBadge side="blue" compact label={blueShort} />
           <strong className={styles['scoreNumbers']}>
             {score.blue} - {score.red}
           </strong>
-          <span className={styles['scoreTeamRed']}>{redShort}</span>
+          <SideBadge side="red" compact label={redShort} />
         </div>
 
         <ol className={styles['gameList']} aria-label="Series games">

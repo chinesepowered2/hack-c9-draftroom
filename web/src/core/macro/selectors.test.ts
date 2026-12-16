@@ -123,6 +123,7 @@ describe('modalPathArrows', () => {
       ],
     });
     const result = modalPathArrows(entry, 'window-a');
+    expect(result.mode).toBe('top');
     expect(result.startSide).toBe('top');
     expect(result.nodes.map((node) => [node.gx, node.gy])).toEqual([
       [3, 13],
@@ -148,6 +149,7 @@ describe('modalPathArrows', () => {
       ],
     });
     const result = modalPathArrows(entry);
+    expect(result.mode).toBe('bot');
     expect(result.startSide).toBe('bot');
     expect(result.nodes.map((node) => [node.gx, node.gy])).toEqual([
       [14, 4],
@@ -158,13 +160,75 @@ describe('modalPathArrows', () => {
   });
 
   it('handles empty and single-cell entries without arrows', () => {
-    const empty = modalPathArrows(makeEntry({cells: [], games: 0}));
+    const empty = modalPathArrows(
+      makeEntry({cells: [], games: 0, topStarts: 0, botStarts: 0, unknownStarts: 0}),
+    );
     expect(empty.nodes).toEqual([]);
     expect(empty.arrows).toEqual([]);
+    expect(empty.mode).toBe('tie');
+    expect(empty.startSide).toBeNull();
     expect(empty.lowSample).toBe(true);
     const single = modalPathArrows(makeEntry({cells: [[4, 4, 3]]}));
     expect(single.nodes).toHaveLength(1);
     expect(single.arrows).toEqual([]);
+  });
+
+  it('returns an explicit tie mode without arrows when top and bot starts tie', () => {
+    const result = modalPathArrows(
+      makeEntry({
+        games: 6,
+        topStarts: 3,
+        botStarts: 3,
+        unknownStarts: 0,
+        cells: [
+          [10, 10, 5],
+          [3, 13, 3],
+          [5, 12, 2],
+        ],
+      }),
+      'window-tie',
+    );
+    expect(result.mode).toBe('tie');
+    expect(result.startSide).toBeNull();
+    expect(result.arrows).toEqual([]);
+    expect(result.nodes.map((node) => [node.gx, node.gy])).toEqual([
+      [10, 10],
+      [3, 13],
+      [5, 12],
+    ]);
+    expect(result.n).toBe(6);
+    expect(result.windowLabel).toBe('window-tie');
+  });
+
+  it('returns unknown mode when unknown starts dominate and keeps a clear top majority', () => {
+    const unknown = modalPathArrows(
+      makeEntry({
+        games: 8,
+        topStarts: 2,
+        botStarts: 1,
+        unknownStarts: 5,
+        cells: [
+          [4, 4, 4],
+          [8, 8, 3],
+          [12, 12, 2],
+        ],
+      }),
+    );
+    expect(unknown.mode).toBe('unknown');
+    expect(unknown.startSide).toBeNull();
+    expect(unknown.arrows).toEqual([]);
+    expect(unknown.nodes.map((node) => [node.gx, node.gy])).toEqual([
+      [4, 4],
+      [8, 8],
+      [12, 12],
+    ]);
+    expect(unknown.n).toBe(8);
+    const clearTop = modalPathArrows(
+      makeEntry({topStarts: 5, botStarts: 2, unknownStarts: 3}),
+    );
+    expect(clearTop.mode).toBe('top');
+    expect(clearTop.startSide).toBe('top');
+    expect(clearTop.arrows).toHaveLength(2);
   });
 });
 
@@ -187,15 +251,17 @@ describe('startSideSplit', () => {
     expect(result.windowLabel).toBe('window-b');
   });
 
-  it('is safe for empty entries and flags low sample', () => {
-    const empty = startSideSplit([]);
+  it('returns null shares for empty entries and keeps low-sample numeric shares', () => {
+    const empty = startSideSplit([], 'window-empty');
     expect(empty.n).toBe(0);
-    expect(empty.topShare).toBe(0);
-    expect(empty.botShare).toBe(0);
+    expect(empty.topShare).toBeNull();
+    expect(empty.botShare).toBeNull();
     expect(empty.lowSample).toBe(true);
+    expect(empty.windowLabel).toBe('window-empty');
     const small = startSideSplit([makeEntry({topStarts: 4, botStarts: 0, unknownStarts: 0})]);
     expect(small.n).toBe(4);
     expect(small.topShare).toBe(1);
+    expect(small.botShare).toBe(0);
     expect(small.lowSample).toBe(true);
   });
 });
@@ -216,13 +282,27 @@ describe('objectiveDistribution', () => {
     expect(result.windowLabel).toBe('window-c');
   });
 
-  it('handles zero totals', () => {
+  it('returns null shares for zero totals while keeping counts and window metadata', () => {
     const result = objectiveDistribution(
       makeTeam({firstObj: {grub: 0, dragon: 0, herald: 0, none: 0}}),
+      'window-empty',
     );
     expect(result.n).toBe(0);
     expect(result.lowSample).toBe(true);
-    expect(result.items.every((item) => item.share === 0)).toBe(true);
+    expect(result.items.every((item) => item.share === null)).toBe(true);
+    expect(result.items.map((item) => item.count)).toEqual([0, 0, 0, 0]);
+    expect(result.grubShare).toBeNull();
+    expect(result.windowLabel).toBe('window-empty');
+  });
+
+  it('keeps numeric shares for low-sample totals', () => {
+    const result = objectiveDistribution(
+      makeTeam({firstObj: {grub: 1, dragon: 0, herald: 0, none: 3}}),
+    );
+    expect(result.n).toBe(4);
+    expect(result.lowSample).toBe(true);
+    expect(result.items[0]?.share).toBe(0.25);
+    expect(result.grubShare).toBe(0.25);
   });
 });
 
@@ -256,13 +336,26 @@ describe('timingHistogram', () => {
     expect(result.n).toBe(5);
   });
 
-  it('returns zero bins for a missing objective', () => {
-    const result = timingHistogram(makeTeam(), 'dragon');
+  it('returns zero bins with null shares for a missing objective', () => {
+    const result = timingHistogram(makeTeam(), 'dragon', 'window-empty');
     expect(result.bins).toHaveLength(40);
     expect(result.n).toBe(0);
     expect(result.maxCount).toBe(0);
     expect(result.peakStartSeconds).toBeNull();
     expect(result.lowSample).toBe(true);
+    expect(result.bins.every((bin) => bin.share === null)).toBe(true);
+    expect(result.windowLabel).toBe('window-empty');
+  });
+
+  it('keeps numeric shares for low-sample histograms', () => {
+    const result = timingHistogram(
+      makeTeam({timingHist: {grub: {'0': 1, '30': 3}}}),
+      'grub',
+    );
+    expect(result.n).toBe(4);
+    expect(result.lowSample).toBe(true);
+    expect(result.bins[0]?.share).toBe(0.25);
+    expect(result.bins[1]?.share).toBe(0.75);
   });
 });
 
@@ -285,21 +378,44 @@ describe('firstsRates', () => {
     expect(result.windowLabel).toBe('window-e');
   });
 
-  it('returns null averages for zero or invalid inputs and flags low sample', () => {
+  it('returns null rates and averages for zero inputs and flags low sample', () => {
     const result = firstsRates(
       makeTeam({
         firstBloodN: 0,
         firstBloodGames: 0,
+        firstBloodRate: 0,
         avgFirstBloodT: Number.NaN,
         firstTowerN: 0,
         firstTowerGames: 0,
+        firstTowerRate: 0,
         avgFirstTowerT: null,
       }),
+      'window-empty',
     );
+    expect(result.firstBlood.rate).toBeNull();
+    expect(result.firstTower.rate).toBeNull();
     expect(result.firstBlood.avgTime).toBeNull();
     expect(result.firstTower.avgTime).toBeNull();
     expect(result.firstBlood.lowSample).toBe(true);
     expect(result.firstBlood.avgTimeLowSample).toBe(true);
+    expect(result.firstTower.lowSample).toBe(true);
+    expect(result.windowLabel).toBe('window-empty');
+  });
+
+  it('keeps numeric rates for low-sample games and zero counts with games', () => {
+    const result = firstsRates(
+      makeTeam({
+        firstBloodN: 1,
+        firstBloodGames: 4,
+        firstBloodRate: 0.25,
+        firstTowerN: 0,
+        firstTowerGames: 4,
+        firstTowerRate: 0,
+      }),
+    );
+    expect(result.firstBlood.rate).toBe(0.25);
+    expect(result.firstBlood.lowSample).toBe(true);
+    expect(result.firstTower.rate).toBe(0);
     expect(result.firstTower.lowSample).toBe(true);
   });
 });
@@ -314,11 +430,24 @@ describe('laneSwapRate', () => {
     expect(result.windowLabel).toBe('window-f');
   });
 
-  it('flags low sample lane swap rates', () => {
+  it('flags low sample lane swap rates and keeps them numeric', () => {
     const result = laneSwapRate(
       makeTeam({laneSwapN: 1, laneSwapGames: 4, laneSwapRate: 0.25}),
     );
     expect(result.n).toBe(4);
+    expect(result.rate).toBe(0.25);
     expect(result.lowSample).toBe(true);
+  });
+
+  it('returns a null rate when there are no lane swap games', () => {
+    const result = laneSwapRate(
+      makeTeam({laneSwapN: 0, laneSwapGames: 0, laneSwapRate: 0}),
+      'window-empty',
+    );
+    expect(result.n).toBe(0);
+    expect(result.count).toBe(0);
+    expect(result.rate).toBeNull();
+    expect(result.lowSample).toBe(true);
+    expect(result.windowLabel).toBe('window-empty');
   });
 });

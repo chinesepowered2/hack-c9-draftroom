@@ -47,12 +47,15 @@ export interface HowToViewModel {
 
 export function formatIntegerPercent(value: number): string {
   if (!Number.isFinite(value)) {
-    return '0%';
+    return 'n/a';
   }
   return `${Math.round(value * 100)}%`;
 }
 
 export function formatCiRange(ci: ConfidenceInterval): string {
+  if (!Number.isFinite(ci[0]) || !Number.isFinite(ci[1])) {
+    return 'n/a';
+  }
   return `${formatIntegerPercent(ci[0])} to ${formatIntegerPercent(ci[1])}`;
 }
 
@@ -73,7 +76,11 @@ export function buildSummaryText(teamName: string, row: HowToWinRow): string {
   const pickRate = formatIntegerPercent(row.g1PickRate);
   const afterRate = formatIntegerPercent(row.g2AfterG1PickWr);
   const unavailRate = formatIntegerPercent(row.g2UnavailWr);
-  return `${teamName} pick ${row.championName} in ${pickRate} of game 1s (${row.g1Picks}/${row.g1AvailableN}). When they picked it, their G2 win rate was ${afterRate} (${row.g2AfterG1PickWins}/${row.g2AfterG1PickN}); when it was unavailable, ${unavailRate} (${row.g2UnavailWins}/${row.g2UnavailN}). Consider an early ban or first pick.`;
+  const prioritySentence =
+    row.g2AfterG1PickWr > row.g2UnavailWr
+      ? 'Consider an early ban or first pick.'
+      : 'No ban priority from this pattern.';
+  return `${teamName} pick ${row.championName} in ${pickRate} of game 1s (${row.g1Picks}/${row.g1AvailableN}). When they picked it, their G2 win rate was ${afterRate} (${row.g2AfterG1PickWins}/${row.g2AfterG1PickN}); when it was unavailable, ${unavailRate} (${row.g2UnavailWins}/${row.g2UnavailN}). ${prioritySentence}`;
 }
 
 export function buildOpenContextText(row: HowToWinRow): string {
@@ -136,7 +143,7 @@ export function buildHowToCard(
     summaryText,
     openContextText,
     overallContextText,
-    fullText: `${summaryText}\n${openContextText}`,
+    fullText: `${summaryText}\n${openContextText}\n${overallContextText}`,
   };
 }
 

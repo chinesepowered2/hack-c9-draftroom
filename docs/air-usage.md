@@ -8,6 +8,9 @@ Once Air is connected, `air limit` and `air gateway log` metadata will be record
 
 | When (UTC) | Task | Primary model | Calls | In tokens | Out tokens | Cost |
 |---|---|---|---:|---:|---:|---:|
+| 2026-12-16 06:29-06:36 | Hardening wave h1-h3 (planner import, howto honesty, macro zero-sample) | Fireworks Nexus auto | 145 | 354,770 | 57,858 | not reported, Fireworks-billed |
+| 2026-12-16 06:19-06:27 | Final review wave f1/f1a/f1b/f1c + fix chunks g1-g3 | Fireworks Nexus auto | 459 | 828,600 | 187,936 | not reported, Fireworks-billed |
+| 2026-12-16 05:43-06:04 | T8: demo story + polish, e1 (step-limit retry), e2, e1a-e1c | Fireworks Nexus auto | 649 | 1,192,948 | 181,589 | not reported, Fireworks-billed |
 | 2026-12-16 04:47-05:41 | Wave 2 features + quality fixes, 9 chunks (c1-c6, d1-d3) | Fireworks Nexus auto | 1,193 | 3,037,993 | 493,254 | not reported, Fireworks-billed |
 | 2026-12-16 04:21 | R2a pipeline fixes, probe + a2-a6, 6 chunks | Fireworks Nexus auto | 330 | 806,490 | 152,164 | not reported, Fireworks-billed |
 | 2026-12-16 03:50-04:20 | R2b web fixes b1-b4 + one oversized R2a retry | Fireworks Nexus auto | 1,663 | 3,476,073 | 338,584 | not reported, Fireworks-billed |

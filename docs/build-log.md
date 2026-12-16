@@ -1,5 +1,77 @@
 # Build log (newest first)
 
+## 2026-12-16 06:40 UTC, final stage: whole-diff review and hardening
+
+- Three file-scoped Junie reviewers plus a conductor review of the recommendation core covered the
+  full uncommitted diff. 20 findings total, all fixed in six chunked runs (g1-g3, h1-h3), each
+  re-running the full gate; conductor line-reviewed every fix diff.
+- What changed for judges: the macro board line now tells the truth about whose stat it is (team
+  objective tendency vs the specific jungler-champion slice, each with its own n); the print sheet
+  shows unambiguous path headings and per-game Fearless lockout lists; imported plans are validated
+  by replaying them through the real draft engine, so an edited or corrupted JSON cannot smuggle
+  wrong lockouts or scores; anything with no sample renders 'no games in window' or 'n/a' instead
+  of a fabricated 0%, and ambiguous jungle paths say so instead of inventing a direction.
+- A11y: arrow-key tab navigation, focus-trapped weights dialog with Escape restore, visible
+  disabled-branch reasons, per-stat low-sample badges.
+- Gate at landing: 162 Vitest + 31 Playwright + 77 pytest green, lint and build clean.
+
+## 2026-12-16 06:10 UTC, final stage: demo story, polish, measured performance
+
+- Five-beat demo story landed as 7 Playwright tests (plus persistence and offline): scout numbers
+  asserted to the exact rendered values, recommendations with evidence, real-series G3 lockouts and
+  a blocked sandbox re-pick, Azir exploitation card, Bo5 planner with lose-branch lockouts, print
+  sheet and JSON round-trip. The one-shot attempt burned its step budget; re-chunked into three
+  runs with a selector cookbook, all clean (8m44s total).
+- Polish: meta + favicon, shape-coded score badges, focus outline fix, shared loading/error card
+  with retry, viewport overflow spec at both target resolutions (10 checks green).
+- Measured on this VM at 1920x1080 against the static preview: first interactive paint of the draft
+  view (win bar visible) in 523-694ms across 3 cold contexts, about 935 KB transferred; JS bundle
+  146.3 KB gzip (budget 400 KB), data directory 6.7 MB loaded lazily per view.
+- Full suite: 148 Vitest + 31 Playwright green; final read-only Junie review runs on the frozen diff
+  before the final push.
+
+## 2026-12-16 05:43 UTC, milestone 4: the coach-facing product (debd35f)
+
+- Wave 2 shipped in six Nexus chunks: recommendation engine + panel, how-to-win cards, series planner,
+  macro panel. Conductor browser pass over all four surfaces, 139 unit tests + 14 e2e green at landing.
+- Quality loop that mattered: the live recs panel showed one-game "100% habits" on top. Three chunks
+  fixed it: patch-window filtering + K=5 shrinkage (c4), a single-pass propensity index that cut e2e
+  wall time from 25s to 14s (c5), and the real root cause, denominators built from champion-involved
+  slices instead of team games (c6, found by reading the pipeline SQL after the first fix still looked
+  wrong in the browser). Regression tests reproduce each bug. Top bans now match the scout's pools.
+- Methodology section 7 written from the shipped formulas; air-usage ledger refreshed with every
+  Neon and Nexus segment; README and Devpost copy written judge-first.
+
+## 2026-12-16 04:45 UTC, review fixes milestone (e1725ca)
+
+- All 23 Junie review findings fixed across pipeline and web in 10 surgical Nexus chunks after two
+  oversized attempts looped without edits (the chunking lesson, see AI_SHOWCASE.md). Retrain gates:
+  metrics essentially unchanged (full-draft log loss 0.6224 before and after), as expected for
+  rule fixes; target-ban rows 2,314 to 748 after removing look-ahead duplicates.
+- The win bar became real: selectWinProbability + shared model artifacts in the browser, verified
+  live pre-draft (C9 38.5%, band 34.3..41.8%). Qodana green.
+
+## 2026-12-16 03:45 UTC, credits exhausted, Nexus fallback
+
+- JetBrains AI balance ran out mid-R2a. Standing instruction applied: every later run on
+  custom:nexus (Fireworks, zero retention), JUNIE_API_KEY unset for those runs. Cost reporting for
+  Nexus is token-only in Junie's logs; the Fireworks dashboard holds spend (needs-user note).
+- b2 hit its 150-step cap at the reporting step only; all edits verified present by diff and suites.
+
+## 2026-12-16 03:37 UTC, milestone 3: win model, replay, scout (281295b)
+
+- Calibrated logistic win model, time-split validation, Elo baseline comparison, browser parity
+  fixtures; first-selection handling and real-series replay (3000378); opponent scout with the two
+  judge questions answered from data. Junie --review run audited the milestone-2 diff (23 findings,
+  resolved in the next milestone).
+
+## 2026-12-16 03:10 UTC, milestone 2: aggregates, exports, web engine (c9d3494)
+
+- Recency-weighted aggregates per window/side/bucket, Data Dragon pinning with text-badge fallback,
+  policy-gated exports with negative tests, the 20-action Fearless engine and keyboard-first board.
+- Qodana's first run failed on a read-only uv cache path in CI; root-caused and fixed in c7900d1
+  (UV_CACHE_DIR to a writable tmp), green since.
+
 ## 2026-12-16 02:10 UTC, milestone 1: pipeline core (Junie T1)
 
 - Junie (gemini-4-neon, effort high) built pipeline/: 745/745 LoL series streamed into DuckDB in 298.5s,

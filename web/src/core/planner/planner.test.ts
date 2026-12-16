@@ -3,8 +3,10 @@ import {
   PRO_ORDER,
   applyAction,
   currentGame,
+  deserializeSeries,
   legalActions,
   lockoutReason,
+  serializeSeries,
 } from '../rules';
 import type { PlayerComfort, SeriesState } from '../rules';
 import {
@@ -369,6 +371,138 @@ describe('plan serialization, import and export', () => {
     };
     expect(() => importPlan(JSON.stringify(wrongGameNumber))).toThrowError(/gameNumber/i);
   });
+
+  it('rejects a tampered child state whose lockouts differ from the derived branch', () => {
+    const plan = makePlan('bo5', { seed: 34 });
+    let root = setNodeDraft(plan.root, gameActions(1));
+    root = branch(root, 'win');
+    const child = requireNode(root.children.win, 'G2 child');
+    const childState = deserializeSeries(child.draft);
+    const tamperedEvents = childState.events.map((event) => {
+      if (event.type === 'action' && event.championId === 'G1P01') {
+        return { ...event, championId: 'G2P01' };
+      }
+      return event;
+    });
+    const tamperedChild: PlanNode = {
+      ...child,
+      draft: serializeSeries({ ...childState, events: tamperedEvents }),
+    };
+    const tamperedPlan: SeriesPlan = {
+      ...plan,
+      root: {
+        ...root,
+        children: { ...root.children, win: tamperedChild },
+      },
+    };
+    expect(() => importPlan(JSON.stringify(tamperedPlan))).toThrowError(PlanError);
+    expect(() => importPlan(JSON.stringify(tamperedPlan))).toThrowError(
+      /children\.win\.draft/i,
+    );
+    expect(() => importPlan(JSON.stringify(tamperedPlan))).toThrowError(
+      /does not match the state derived/i,
+    );
+  });
+
+  it('rejects an extra branch after a series is decided', () => {
+    const plan = makePlan('bo3', { seed: 35 });
+    let root = setNodeDraft(plan.root, gameActions(1));
+    root = branch(root, 'win');
+    const node2Id = 'node-35-1-win';
+    root = setNodeDraftAt(root, node2Id, gameActions(2));
+    root = branchAt(root, node2Id, 'lose');
+    const node2 = requireNode(findNode(root, node2Id), 'G2');
+    const game3 = requireNode(node2.children.lose, 'G3');
+    const tamperedNode2: PlanNode = {
+      ...node2,
+      children: { win: game3 },
+    };
+    const tamperedPlan: SeriesPlan = {
+      ...plan,
+      root: {
+        ...root,
+        children: { ...root.children, win: tamperedNode2 },
+      },
+    };
+    expect(() => importPlan(JSON.stringify(tamperedPlan))).toThrowError(PlanError);
+    expect(() => importPlan(JSON.stringify(tamperedPlan))).toThrowError(
+      /children\.win\.children\.win/i,
+    );
+    expect(() => importPlan(JSON.stringify(tamperedPlan))).toThrowError(/end the series/i);
+  });
+
+  it('rejects duplicate node ids, wrong team placement and a mismatched champion pool', () => {
+    const plan = makePlan('bo5', { seed: 36 });
+    let root = setNodeDraft(plan.root, gameActions(1));
+    root = branch(root, 'win');
+    const child = requireNode(root.children.win, 'G2 child');
+
+    const duplicateIdPlan: SeriesPlan = {
+      ...plan,
+      root: {
+        ...root,
+        children: { ...root.children, win: { ...child, id: root.id } },
+      },
+    };
+    expect(() => importPlan(JSON.stringify(duplicateIdPlan))).toThrowError(PlanError);
+    expect(() => importPlan(JSON.stringify(duplicateIdPlan))).toThrowError(/duplicated/i);
+
+    const wrongOpponentPlan: SeriesPlan = {
+      ...plan,
+      teams: {
+        ...plan.teams,
+        opponentTeam: { ...plan.teams.opponentTeam, id: '99999' },
+      },
+    };
+    expect(() => importPlan(JSON.stringify(wrongOpponentPlan))).toThrowError(PlanError);
+    expect(() => importPlan(JSON.stringify(wrongOpponentPlan))).toThrowError(
+      /opponent|99999/i,
+    );
+
+    const wrongOurTeamPlan: SeriesPlan = {
+      ...plan,
+      teams: {
+        ...plan.teams,
+        ourTeam: { ...plan.teams.ourTeam, id: '99998' },
+      },
+    };
+    expect(() => importPlan(JSON.stringify(wrongOurTeamPlan))).toThrowError(PlanError);
+    expect(() => importPlan(JSON.stringify(wrongOurTeamPlan))).toThrowError(/99998/i);
+
+    const poolMismatchPlan: SeriesPlan = {
+      ...plan,
+      championPool: plan.championPool.filter((championId) => championId !== 'Ban01'),
+    };
+    expect(() => importPlan(JSON.stringify(poolMismatchPlan))).toThrowError(PlanError);
+    expect(() => importPlan(JSON.stringify(poolMismatchPlan))).toThrowError(
+      /championPool/i,
+    );
+    expect(() => importPlan(JSON.stringify(poolMismatchPlan))).toThrowError(
+      /root engine state/i,
+    );
+  });
+
+  it('round-trips a branched plan through export and import with equal canonical state', () => {
+    const plan = makePlan('bo5', { seed: 37 });
+    let root = setNodeDraft(plan.root, gameActions(1));
+    root = branch(root, 'win');
+    const node2Id = 'node-37-1-win';
+    root = setNodeDraftAt(root, node2Id, gameActions(2));
+    root = branchAt(root, node2Id, 'lose');
+    const node3Id = 'node-37-1-win-lose';
+    root = setNodeDraftAt(root, node3Id, gameActions(3));
+    root = branch(root, 'lose');
+    const fullPlan: SeriesPlan = { ...plan, root };
+
+    const imported = importPlan(exportPlan(fullPlan));
+    expect(imported).toEqual(fullPlan);
+    expect(serializePlan(imported)).toBe(serializePlan(fullPlan));
+    const importedNode3 = requireNode(findNode(imported.root, node3Id), 'imported G3');
+    const originalNode3 = requireNode(findNode(fullPlan.root, node3Id), 'original G3');
+    expect(serializeSeries(nodeEngineState(importedNode3))).toBe(
+      serializeSeries(nodeEngineState(originalNode3)),
+    );
+  });
 });
 
 describe('poolsProjection', () => {
@@ -497,5 +631,30 @@ describe('plan storage', () => {
       JSON.stringify({ version: 2, plans: [] }),
     );
     expect(() => listPlans(storage)).toThrowError(/unsupported storage version/i);
+  });
+
+  it('keeps the first duplicate plan id on read and never multiplies plans on save', () => {
+    const storage = createMemoryStorage();
+    const first = makePlan('bo3', { seed: 51, name: 'First copy' });
+    const second = makePlan('bo3', { seed: 51, name: 'Second copy' });
+    storage.setItem(
+      PLAN_STORAGE_KEY,
+      JSON.stringify({ version: PLAN_VERSION, plans: [first, second] }),
+    );
+
+    const listed = listPlans(storage);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.name).toBe('First copy');
+    expect(loadPlan(storage, 'plan-51')?.name).toBe('First copy');
+
+    const updated = makePlan('bo3', { seed: 51, name: 'Updated copy' });
+    savePlan(storage, updated);
+    savePlan(storage, updated);
+
+    expect(listPlans(storage)).toHaveLength(1);
+    expect(loadPlan(storage, 'plan-51')?.name).toBe('Updated copy');
+    const raw = storage.getItem(PLAN_STORAGE_KEY);
+    expect(raw).not.toBeNull();
+    expect(raw?.match(/"id":"plan-51"/g)).toHaveLength(1);
   });
 });

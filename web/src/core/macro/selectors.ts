@@ -96,10 +96,13 @@ export interface ModalPathArrow {
   readonly toGy: number;
 }
 
+export type ModalPathMode = 'top' | 'bot' | 'tie' | 'unknown';
+
 export interface ModalPathViewModel extends MacroWindowMeta {
   readonly nodes: readonly MacroCell[];
   readonly arrows: readonly ModalPathArrow[];
-  readonly startSide: 'top' | 'bot';
+  readonly mode: ModalPathMode;
+  readonly startSide: 'top' | 'bot' | null;
 }
 
 function startAnchor(entry: MacroPathEntry, startSide: 'top' | 'bot'): MacroCell {
@@ -148,27 +151,54 @@ function orderFromAnchor(cells: readonly MacroCell[], anchor: MacroCell): readon
  * Exported cells aggregate the first 240 seconds of the path. The arrow chain
  * connects the top-3 density cells in start-side order so the overlay stays
  * readable without inventing per-minute timestamps.
+ *
+ * Mode is deterministic from clamped start counts:
+ * - unknownStarts strictly greater than both topStarts and botStarts -> 'unknown'
+ * - topStarts > botStarts -> 'top'
+ * - botStarts > topStarts -> 'bot'
+ * - otherwise (including equal top and bot counts, and all-zero samples) -> 'tie'
+ *
+ * Only 'top' and 'bot' order nodes from a side anchor and emit arrows. Tie and
+ * unknown samples keep the density cells in count order and emit no arrows so
+ * the selector never invents a direction.
  */
 export function modalPathArrows(
   entry: MacroPathEntry,
   windowLabel: string = DEFAULT_MACRO_WINDOW_LABEL,
 ): ModalPathViewModel {
-  const startSide: 'top' | 'bot' = entry.topStarts >= entry.botStarts ? 'top' : 'bot';
+  const topStarts = Math.max(0, entry.topStarts);
+  const botStarts = Math.max(0, entry.botStarts);
+  const unknownStarts = Math.max(0, entry.unknownStarts);
+  let mode: ModalPathMode;
+  if (unknownStarts > topStarts && unknownStarts > botStarts) {
+    mode = 'unknown';
+  } else if (topStarts > botStarts) {
+    mode = 'top';
+  } else if (botStarts > topStarts) {
+    mode = 'bot';
+  } else {
+    mode = 'tie';
+  }
   const top = topCells(entry, 3, windowLabel);
-  const nodes = orderFromAnchor(top.cells, startAnchor(entry, startSide));
+  const startSide: 'top' | 'bot' | null =
+    mode === 'top' || mode === 'bot' ? mode : null;
+  const nodes =
+    startSide === null ? top.cells : orderFromAnchor(top.cells, startAnchor(entry, startSide));
   const arrows: ModalPathArrow[] = [];
-  for (let i = 1; i < nodes.length; i += 1) {
-    const previous = nodes[i - 1];
-    const current = nodes[i];
-    if (previous === undefined || current === undefined) {
-      continue;
+  if (startSide !== null) {
+    for (let i = 1; i < nodes.length; i += 1) {
+      const previous = nodes[i - 1];
+      const current = nodes[i];
+      if (previous === undefined || current === undefined) {
+        continue;
+      }
+      arrows.push({
+        fromGx: previous.gx,
+        fromGy: previous.gy,
+        toGx: current.gx,
+        toGy: current.gy,
+      });
     }
-    arrows.push({
-      fromGx: previous.gx,
-      fromGy: previous.gy,
-      toGx: current.gx,
-      toGy: current.gy,
-    });
   }
   return {
     windowLabel,
@@ -176,6 +206,7 @@ export function modalPathArrows(
     lowSample: isMacroLowSample(entry.games),
     nodes,
     arrows,
+    mode,
     startSide,
   };
 }
@@ -184,8 +215,8 @@ export interface StartSideSplitViewModel extends MacroWindowMeta {
   readonly topStarts: number;
   readonly botStarts: number;
   readonly unknownStarts: number;
-  readonly topShare: number;
-  readonly botShare: number;
+  readonly topShare: number | null;
+  readonly botShare: number | null;
 }
 
 export function startSideSplit(
@@ -208,8 +239,8 @@ export function startSideSplit(
     topStarts,
     botStarts,
     unknownStarts,
-    topShare: n > 0 ? topStarts / n : 0,
-    botShare: n > 0 ? botStarts / n : 0,
+    topShare: n > 0 ? topStarts / n : null,
+    botShare: n > 0 ? botStarts / n : null,
   };
 }
 
@@ -219,13 +250,13 @@ export interface ObjectiveShareItem {
   readonly key: FirstObjectiveKey;
   readonly label: string;
   readonly count: number;
-  readonly share: number;
+  readonly share: number | null;
 }
 
 export interface ObjectiveDistributionViewModel extends MacroWindowMeta {
   readonly counts: FirstObjectiveCounts;
   readonly items: readonly ObjectiveShareItem[];
-  readonly grubShare: number;
+  readonly grubShare: number | null;
 }
 
 const OBJECTIVE_ITEMS: readonly {key: FirstObjectiveKey; label: string}[] = [
@@ -247,7 +278,7 @@ export function objectiveDistribution(
       key: item.key,
       label: item.label,
       count,
-      share: total > 0 ? count / total : 0,
+      share: total > 0 ? count / total : null,
     };
   });
   const grubItem = items.find((item) => item.key === 'grub');
@@ -257,7 +288,7 @@ export function objectiveDistribution(
     lowSample: isMacroLowSample(total),
     counts,
     items,
-    grubShare: grubItem?.share ?? 0,
+    grubShare: grubItem?.share ?? null,
   };
 }
 
@@ -265,7 +296,7 @@ export interface TimingHistogramBin {
   readonly startSeconds: number;
   readonly endSeconds: number;
   readonly count: number;
-  readonly share: number;
+  readonly share: number | null;
 }
 
 export interface TimingHistogramViewModel extends MacroWindowMeta {
@@ -319,7 +350,7 @@ export function timingHistogram(
   });
   const binsWithShare = bins.map((bin) => ({
     ...bin,
-    share: n > 0 ? bin.count / n : 0,
+    share: n > 0 ? bin.count / n : null,
   }));
   return {
     windowLabel,
@@ -335,7 +366,7 @@ export function timingHistogram(
 }
 
 export interface FirstEventStat {
-  readonly rate: number;
+  readonly rate: number | null;
   readonly count: number;
   readonly n: number;
   readonly avgTime: number | null;
@@ -373,7 +404,7 @@ export function firstsRates(
     n: team.games,
     lowSample: isMacroLowSample(team.games),
     firstBlood: {
-      rate: team.firstBloodRate,
+      rate: team.firstBloodGames > 0 ? team.firstBloodRate : null,
       count: team.firstBloodN,
       n: team.firstBloodGames,
       avgTime: firstBloodAvg,
@@ -382,7 +413,7 @@ export function firstsRates(
       avgTimeLowSample: isMacroLowSample(team.firstBloodN),
     },
     firstTower: {
-      rate: team.firstTowerRate,
+      rate: team.firstTowerGames > 0 ? team.firstTowerRate : null,
       count: team.firstTowerN,
       n: team.firstTowerGames,
       avgTime: firstTowerAvg,
@@ -395,7 +426,7 @@ export function firstsRates(
 
 export interface LaneSwapRateViewModel extends MacroWindowMeta {
   readonly count: number;
-  readonly rate: number;
+  readonly rate: number | null;
 }
 
 export function laneSwapRate(
@@ -407,6 +438,6 @@ export function laneSwapRate(
     n: team.laneSwapGames,
     lowSample: isMacroLowSample(team.laneSwapGames),
     count: team.laneSwapN,
-    rate: team.laneSwapRate,
+    rate: team.laneSwapGames > 0 ? team.laneSwapRate : null,
   };
 }

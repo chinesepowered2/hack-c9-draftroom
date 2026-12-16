@@ -28,15 +28,6 @@
   font-size: 13px;
 }
 
-.scoreTeamBlue {
-  font-weight: 700;
-  color: var(--blue-accent);
-}
-
-.scoreTeamRed {
-  font-weight: 700;
-  color: var(--red-accent);
-}
 
 .scoreNumbers {
   font-variant-numeric: tabular-nums;

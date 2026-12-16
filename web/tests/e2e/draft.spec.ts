@@ -387,6 +387,10 @@ test.describe('Draft Room Fearless Draft board', () => {
             'Opponent thinking: most likely',
         );
         await expect(page.getByTestId('opponent-thinking')).toContainText('(n=');
+
+        await page.getByTestId('recs-tab-recommendations').focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(page.getByTestId('recs-tab-pools')).toHaveAttribute('aria-selected', 'true');
     });
 
     test('recommendation weights presets persist and keyboard R cycles then Enter applies', async ({

@@ -114,6 +114,9 @@ export function NodeEditor({
     return `${childGame.actions.length}/20 actions planned, game ${child.gameNumber}`;
   }
 
+  const winBranchDisabledReason = branchDisabledReason(canAddWin, node.children.win);
+  const loseBranchDisabledReason = branchDisabledReason(canAddLose, node.children.lose);
+
   return (
     <section
       className={styles['editor']}
@@ -358,7 +361,12 @@ export function NodeEditor({
                   type="button"
                   className={styles['secondaryButton']}
                   disabled={!canAddWin}
-                  title={branchDisabledReason(canAddWin, node.children.win)}
+                  title={winBranchDisabledReason}
+                  aria-describedby={
+                    !canAddWin && winBranchDisabledReason !== ''
+                      ? 'planner-branch-win-reason'
+                      : undefined
+                  }
                   data-testid="planner-add-branch-win"
                   onClick={() => {
                     onBranch('win');
@@ -366,6 +374,15 @@ export function NodeEditor({
                 >
                   Add win branch
                 </button>
+                {!canAddWin && winBranchDisabledReason !== '' && (
+                  <p
+                    id="planner-branch-win-reason"
+                    className={styles['setupHint']}
+                    data-testid="planner-branch-win-reason"
+                  >
+                    {winBranchDisabledReason}
+                  </p>
+                )}
               </>
             )}
           </article>
@@ -410,7 +427,12 @@ export function NodeEditor({
                   type="button"
                   className={styles['secondaryButton']}
                   disabled={!canAddLose}
-                  title={branchDisabledReason(canAddLose, node.children.lose)}
+                  title={loseBranchDisabledReason}
+                  aria-describedby={
+                    !canAddLose && loseBranchDisabledReason !== ''
+                      ? 'planner-branch-lose-reason'
+                      : undefined
+                  }
                   data-testid="planner-add-branch-lose"
                   onClick={() => {
                     onBranch('lose');
@@ -418,6 +440,15 @@ export function NodeEditor({
                 >
                   Add lose branch
                 </button>
+                {!canAddLose && loseBranchDisabledReason !== '' && (
+                  <p
+                    id="planner-branch-lose-reason"
+                    className={styles['setupHint']}
+                    data-testid="planner-branch-lose-reason"
+                  >
+                    {loseBranchDisabledReason}
+                  </p>
+                )}
               </>
             )}
           </article>

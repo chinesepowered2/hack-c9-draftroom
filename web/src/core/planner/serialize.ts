@@ -1,8 +1,11 @@
 import {
+  DraftRuleError,
   PRO_ORDER,
   SERIES_LIMITS,
+  applyAction,
   currentGame,
   deserializeSeries,
+  serializeSeries,
 } from '../rules';
 import type {
   FearlessVariant,
@@ -10,10 +13,12 @@ import type {
   Side,
 } from '../rules';
 import { PlanError } from './errors.ts';
+import { createPlan, deriveChildState, nodeEngineState } from './plan.ts';
 import { PLAN_VERSION } from './types.ts';
 import type {
   PlanChildren,
   PlanNode,
+  PlanOutcome,
   PlanTeam,
   PlanTeams,
   SeriesPlan,
@@ -95,6 +100,19 @@ interface ValidationContext {
   readonly variant: FearlessVariant;
   readonly teams: PlanTeams;
   readonly maxGames: number;
+  readonly seenNodeIds: Set<string>;
+}
+
+function sameStringArray(left: readonly string[], right: readonly string[]): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] !== right[index]) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function parsePlanNode(
@@ -107,6 +125,10 @@ function parsePlanNode(
     invalidPlan(path, 'must be a node object.');
   }
   const id = readNonEmptyString(value, 'id', path);
+  if (context.seenNodeIds.has(id)) {
+    invalidPlan(`${path}.id`, `node id "${id}" is duplicated; every node id must be unique.`);
+  }
+  context.seenNodeIds.add(id);
   const gameNumber = value['gameNumber'];
   if (
     typeof gameNumber !== 'number' ||
@@ -175,6 +197,14 @@ function parsePlanNode(
     invalidPlan(
       `${path}.ourSide`,
       `engine teams do not place "${context.teams.ourTeam.id}" on the "${ourSide}" side.`,
+    );
+  }
+  const opponentSide: Side = ourSide === 'blue' ? 'red' : 'blue';
+  const opponentTeamOnSide = ourSide === 'blue' ? redTeam : blueTeam;
+  if (opponentTeamOnSide !== context.teams.opponentTeam.id) {
+    invalidPlan(
+      `${path}.ourSide`,
+      `engine teams do not place "${context.teams.opponentTeam.id}" on the "${opponentSide}" side.`,
     );
   }
   const notes = readString(value, 'notes', path);
@@ -271,9 +301,10 @@ export function parsePlanObject(value: unknown): SeriesPlan {
     variant: rawVariant,
     teams,
     maxGames: SERIES_LIMITS[rawFormat].maxGames,
+    seenNodeIds: new Set<string>(),
   };
   const root = parsePlanNode(value['root'], 'root', context, 1);
-  return {
+  const plan: SeriesPlan = {
     version: PLAN_VERSION,
     id,
     name,
@@ -284,6 +315,102 @@ export function parsePlanObject(value: unknown): SeriesPlan {
     seed: rawSeed,
     root,
   };
+  validatePlanTree(plan);
+  return plan;
+}
+
+function replayActions(
+  state: SeriesState,
+  actions: readonly string[],
+  path: string,
+  label: string,
+): SeriesState {
+  let current = state;
+  for (let index = 0; index < actions.length; index += 1) {
+    const championId = actions[index];
+    if (championId === undefined) {
+      continue;
+    }
+    try {
+      current = applyAction(current, championId);
+    } catch (error) {
+      if (error instanceof DraftRuleError) {
+        invalidPlan(
+          `${path}.draft`,
+          `${label} action ${index + 1} ("${championId}") is illegal: ${error.message}`,
+        );
+      }
+      throw error;
+    }
+  }
+  return current;
+}
+
+function validateChild(
+  parent: PlanNode,
+  parentPath: string,
+  parentState: SeriesState,
+  child: PlanNode,
+  outcome: PlanOutcome,
+): void {
+  const childPath = `${parentPath}.children.${outcome}`;
+  let derivedState: SeriesState;
+  try {
+    derivedState = deriveChildState(parent, parentState, child, outcome);
+  } catch (error) {
+    if (error instanceof PlanError) {
+      invalidPlan(childPath, error.message);
+    }
+    throw error;
+  }
+  const storedState = parseDraftState(child.draft, childPath);
+  if (serializeSeries(derivedState) !== serializeSeries(storedState)) {
+    invalidPlan(
+      `${childPath}.draft`,
+      `stored engine state does not match the state derived from game ${parent.gameNumber} "${outcome}" branch and the child actions.`,
+    );
+  }
+  validateNodeChildren(child, childPath, derivedState);
+}
+
+function validateNodeChildren(node: PlanNode, path: string, state: SeriesState): void {
+  if (node.children.win !== undefined) {
+    validateChild(node, path, state, node.children.win, 'win');
+  }
+  if (node.children.lose !== undefined) {
+    validateChild(node, path, state, node.children.lose, 'lose');
+  }
+}
+
+function validatePlanTree(plan: SeriesPlan): void {
+  const created = createPlan(
+    plan.format,
+    { ...plan.teams, championPool: plan.championPool },
+    plan.variant,
+    {
+      seed: plan.seed,
+      ourSide: plan.root.ourSide,
+      firstSelection: plan.root.firstSelection,
+      championPool: plan.championPool,
+    },
+  );
+  const initialState = nodeEngineState(created.root);
+  const storedRootState = parseDraftState(plan.root.draft, 'root');
+  if (!sameStringArray(plan.championPool, storedRootState.championPool)) {
+    invalidPlan(
+      'championPool',
+      '"championPool" must match the root engine state championPool.',
+    );
+  }
+  const rootActions = currentGame(storedRootState).actions.map((action) => action.championId);
+  const derivedRootState = replayActions(initialState, rootActions, 'root', 'Game 1');
+  if (serializeSeries(derivedRootState) !== serializeSeries(storedRootState)) {
+    invalidPlan(
+      'root.draft',
+      'stored engine state does not match the state derived from the plan initial conditions and game 1 actions.',
+    );
+  }
+  validateNodeChildren(plan.root, 'root', derivedRootState);
 }
 
 export function serializePlan(plan: SeriesPlan): string {

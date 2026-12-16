@@ -51,16 +51,23 @@ function readStoredPlans(storage: PlanStorage): readonly SeriesPlan[] {
     throw new PlanError('STORAGE_ERROR', 'Saved plans are corrupted: "plans" must be an array.');
   }
   const plans: SeriesPlan[] = [];
+  const seenIds = new Set<string>();
   for (let index = 0; index < rawPlans.length; index += 1) {
     const item = rawPlans[index];
+    let parsed: SeriesPlan;
     try {
-      plans.push(parsePlanObject(item));
+      parsed = parsePlanObject(item);
     } catch (error) {
       throw new PlanError(
         'STORAGE_ERROR',
         `Saved plan at index ${index} is invalid: ${messageOf(error)}`,
       );
     }
+    if (seenIds.has(parsed.id)) {
+      continue;
+    }
+    seenIds.add(parsed.id);
+    plans.push(parsed);
   }
   return plans;
 }
@@ -84,11 +91,13 @@ export function savePlan(storage: PlanStorage, plan: SeriesPlan): void {
   const next: SeriesPlan[] = [];
   let replaced = false;
   for (const item of existing) {
-    if (item.id === validated.id) {
+    if (item.id !== validated.id) {
+      next.push(item);
+      continue;
+    }
+    if (!replaced) {
       next.push(validated);
       replaced = true;
-    } else {
-      next.push(item);
     }
   }
   if (!replaced) {

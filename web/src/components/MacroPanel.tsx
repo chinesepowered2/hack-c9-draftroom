@@ -41,9 +41,12 @@ export interface MacroPanelProps {
   readonly championMap: ReadonlyMap<string, ChampionRecord>;
 }
 
-function formatPercent(share: number): string {
+function formatPercent(share: number | null): string {
+  if (share === null) {
+    return 'no games in window';
+  }
   if (!Number.isFinite(share)) {
-    return '0%';
+    return 'n/a';
   }
   return `${Math.round(share * 100)}%`;
 }
@@ -189,7 +192,7 @@ export function MacroPanel({
 
   const windowLabel = macroWindowLabel(data.manifest);
   const activeGame = currentGame(series);
-  const opponentSide = activeGame.blueTeam === opponentTeamName ? 'blue' : 'red';
+  const opponentSide = activeGame.blueTeam === opponentTeamId ? 'blue' : 'red';
 
   let mapEntry: MacroPathEntry | null = null;
   for (const entry of selectedEntries) {
@@ -233,14 +236,25 @@ export function MacroPanel({
         continue;
       }
       const actionChampionName = championMap.get(action.championId)?.name ?? action.championId;
-      boardLine = `${opponentTeamName} jgl on ${actionChampionName}: grubs first ${formatPercent(distribution.grubShare)} (n=${distribution.n})`;
-      boardLineLowSample = distribution.lowSample;
+      let line = `${opponentTeamName} first objective, all games: grubs first ${formatPercent(distribution.grubShare)} (n=${distribution.n}, ${windowLabel})`;
+      let lowSample = distribution.lowSample;
+      const sideEntry = playerEntries.find(
+        (entry) => entry.championId === action.championId && entry.side === opponentSide,
+      );
+      if (sideEntry !== undefined) {
+        const championSplit = startSideSplit([sideEntry], windowLabel);
+        line += `; ${junglerName} on ${actionChampionName}: starts top ${formatPercent(championSplit.topShare)} (n=${championSplit.n})`;
+        lowSample = lowSample || championSplit.lowSample;
+      }
+      boardLine = line;
+      boardLineLowSample = lowSample;
       break;
     }
   }
 
   const mapCells = mapEntry?.cells ?? [];
   const maxCellCount = top?.maxCount ?? 0;
+  const splitUnknownShare = split.n > 0 ? split.unknownStarts / split.n : null;
 
   return (
     <section
@@ -353,18 +367,19 @@ export function MacroPanel({
           </g>
           {path !== null && path.nodes.length > 0 && (
             <g aria-hidden="true">
-              {path.arrows.map((arrow, index) => (
-                <line
-                  key={`arrow-${index}`}
-                  x1={arrow.fromGx + 0.5}
-                  y1={GRID_SIZE - arrow.fromGy - 0.5}
-                  x2={arrow.toGx + 0.5}
-                  y2={GRID_SIZE - arrow.toGy - 0.5}
-                  className={styles['pathArrow']}
-                  markerEnd={`url(#${ARROW_MARKER_ID})`}
-                  data-testid={`macro-arrow-${index}`}
-                />
-              ))}
+              {(path.mode === 'top' || path.mode === 'bot') &&
+                path.arrows.map((arrow, index) => (
+                  <line
+                    key={`arrow-${index}`}
+                    x1={arrow.fromGx + 0.5}
+                    y1={GRID_SIZE - arrow.fromGy - 0.5}
+                    x2={arrow.toGx + 0.5}
+                    y2={GRID_SIZE - arrow.toGy - 0.5}
+                    className={styles['pathArrow']}
+                    markerEnd={`url(#${ARROW_MARKER_ID})`}
+                    data-testid={`macro-arrow-${index}`}
+                  />
+                ))}
               {path.nodes.map((node, index) => (
                 <circle
                   key={`node-${index}`}
@@ -385,6 +400,11 @@ export function MacroPanel({
               : `${junglerName} on ${championName} (${mapEntry.side} side), n=${mapEntry.games}`}
           </span>
           {mapEntry !== null && path?.lowSample === true && <LowSampleBadge />}
+          {path !== null && (path.mode === 'tie' || path.mode === 'unknown') && (
+            <span className={styles['nText']} data-testid="macro-path-ambiguous">
+              {`path ambiguous (n=${path.n})`}
+            </span>
+          )}
         </div>
         <div className={styles['mapLegend']}>Top-3 path cells, t &lt;= 240s, 24x24 grid</div>
       </div>
@@ -394,7 +414,9 @@ export function MacroPanel({
         title={`Top ${formatPercent(split.topShare)}, bot ${formatPercent(split.botShare)}, unknown ${split.unknownStarts}`}
         data-testid="macro-start-split"
       >
-        <span>{`starts top ${formatPercent(split.topShare)} on ${championName}, n=${split.n}`}</span>
+        <span>
+          {`starts top ${formatPercent(split.topShare)}, bot ${formatPercent(split.botShare)}, unknown ${formatPercent(splitUnknownShare)} on ${championName}, n=${split.n}`}
+        </span>
         {split.lowSample && <LowSampleBadge />}
       </div>
 
@@ -416,7 +438,7 @@ export function MacroPanel({
                 <div className={styles['barTrack']} aria-hidden="true">
                   <div
                     className={styles['barFill']}
-                    style={{width: `${item.share * 100}%`}}
+                    style={{width: `${(item.share ?? 0) * 100}%`}}
                   />
                 </div>
                 <span className={styles['barValue']}>
@@ -451,39 +473,48 @@ export function MacroPanel({
             <span className={styles['nText']}>{`30s bins, n=${histogram.n}`}</span>
             {histogram.lowSample && <LowSampleBadge />}
           </div>
-          <svg
-            className={styles['sparkline']}
-            viewBox="0 0 120 30"
-            role="img"
-            aria-label={`${MACRO_OBJECTIVE_LABELS[histogramObjective]} timing, 30 second bins, n=${histogram.n}`}
-            data-testid="macro-histogram"
-          >
-            <line x1="0" y1="28.5" x2="120" y2="28.5" className={styles['sparkBaseline']} />
-            {histogram.bins.map((bin, index) => {
-              const height =
-                histogram.maxCount > 0 ? (bin.count / histogram.maxCount) * 24 : 0;
-              const visibleHeight = Math.max(height, bin.count > 0 ? 1 : 0);
-              return (
-                <rect
-                  key={bin.startSeconds}
-                  x={index * 3}
-                  y={28 - visibleHeight}
-                  width="2.4"
-                  height={visibleHeight}
-                  className={styles['sparkBar']}
-                  data-testid={`macro-histogram-bin-${index}`}
-                />
-              );
-            })}
-          </svg>
-          <div className={styles['sparkMeta']}>
-            <span>
-              {histogram.peakStartSeconds === null
-                ? 'No timing events'
-                : `Peak ${histogram.peakStartSeconds}s`}
-            </span>
-            <span>{`n=${histogram.n}`}</span>
-          </div>
+          {histogram.n === 0 ? (
+            <div className={styles['sparkMeta']} data-testid="macro-histogram-empty">
+              <span>No timing events</span>
+              <span>{`n=${histogram.n}`}</span>
+            </div>
+          ) : (
+            <>
+              <svg
+                className={styles['sparkline']}
+                viewBox="0 0 120 30"
+                role="img"
+                aria-label={`${MACRO_OBJECTIVE_LABELS[histogramObjective]} timing, 30 second bins, n=${histogram.n}`}
+                data-testid="macro-histogram"
+              >
+                <line x1="0" y1="28.5" x2="120" y2="28.5" className={styles['sparkBaseline']} />
+                {histogram.bins.map((bin, index) => {
+                  const height =
+                    histogram.maxCount > 0 ? (bin.count / histogram.maxCount) * 24 : 0;
+                  const visibleHeight = Math.max(height, bin.count > 0 ? 1 : 0);
+                  return (
+                    <rect
+                      key={bin.startSeconds}
+                      x={index * 3}
+                      y={28 - visibleHeight}
+                      width="2.4"
+                      height={visibleHeight}
+                      className={styles['sparkBar']}
+                      data-testid={`macro-histogram-bin-${index}`}
+                    />
+                  );
+                })}
+              </svg>
+              <div className={styles['sparkMeta']}>
+                <span>
+                  {histogram.peakStartSeconds === null
+                    ? 'No timing events'
+                    : `Peak ${histogram.peakStartSeconds}s`}
+                </span>
+                <span>{`n=${histogram.n}`}</span>
+              </div>
+            </>
+          )}
         </section>
       )}
 

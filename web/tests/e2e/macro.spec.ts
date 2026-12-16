@@ -31,10 +31,15 @@ test.describe('Macro tab', () => {
     await page.goto('/');
     await page.getByTestId('champion-search').fill('Vi');
     await page.getByTestId('champ-tile-Vi').click();
+    await expect(page.getByTestId('ban-slot-0')).toHaveAttribute(
+      'aria-label',
+      /Ban B1 \(blue\): Vi/,
+    );
     await page.getByTestId('recs-tab-macro').click();
 
     const line = page.getByTestId('macro-board-line');
-    await expect(line).toContainText('LYON jgl on Vi: grubs first');
+    await expect(line).toContainText('LYON first objective, all games: grubs first');
     await expect(line).toContainText('n=');
+    await expect(line).not.toContainText('jgl on');
   });
 });

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { HowToWinRow } from '../data.ts';
 import {
+  buildHowToCard,
   buildOpenContextText,
+  buildOverallContextText,
   buildSummaryText,
   createHowToCards,
   filterCardsByRole,
@@ -55,8 +57,42 @@ describe('how-to-win card view model', () => {
 
   it('formats percentages and CI ranges as whole percents', () => {
     expect(formatIntegerPercent(0.4211)).toBe('42%');
-    expect(formatIntegerPercent(Number.NaN)).toBe('0%');
+    expect(formatIntegerPercent(Number.NaN)).toBe('n/a');
+    expect(formatIntegerPercent(Number.POSITIVE_INFINITY)).toBe('n/a');
     expect(formatCiRange([0.2314, 0.6372])).toBe('23% to 64%');
+  });
+
+  it('renders non-finite CI bounds as n/a instead of 0% facts', () => {
+    expect(formatCiRange([Number.NaN, 0.5])).toBe('n/a');
+    expect(formatCiRange([0.2, Number.POSITIVE_INFINITY])).toBe('n/a');
+    expect(formatCiRange([Number.NaN, Number.NaN])).toBe('n/a');
+  });
+
+  it('ends with no ban priority when the G2 lift is flat or negative', () => {
+    const flat = buildSummaryText(
+      'LYON',
+      makeRow({ g2AfterG1PickWr: 0.5, g2UnavailWr: 0.5 }),
+    );
+    expect(flat.endsWith('No ban priority from this pattern.')).toBe(true);
+    expect(flat).not.toContain('Consider an early ban or first pick.');
+    const negative = buildSummaryText(
+      'LYON',
+      makeRow({ g2AfterG1PickWr: 0.4, g2UnavailWr: 0.6 }),
+    );
+    expect(negative.endsWith('No ban priority from this pattern.')).toBe(true);
+    expect(negative).not.toContain('Consider an early ban or first pick.');
+  });
+
+  it('includes the overall context line in fullText and marks low-sample open and overall stats', () => {
+    const row = makeRow({ g2OpenN: 4, overallG1Games: 4 });
+    const card = buildHowToCard('LYON', row, []);
+    expect(card.fullText).toContain(buildOverallContextText(row));
+    expect(card.fullText).toBe(
+      `${card.summaryText}\n${card.openContextText}\n${card.overallContextText}`,
+    );
+    expect(card.g2Open.lowSample).toBe(true);
+    expect(card.overallG1.lowSample).toBe(true);
+    expect(card.lowSample).toBe(false);
   });
 
   it('badges low sample when any cohort has n under 5', () => {

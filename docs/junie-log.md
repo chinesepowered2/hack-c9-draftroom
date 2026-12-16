@@ -4,6 +4,104 @@ Every headless Junie run is logged here: date, task, model, session, files chang
 Prompt texts and per-prompt token and cost logs live in `~/.junie/logs/log-prompt-*.log` on the VM;
 run JSON (sessionId, result, changes, llmUsage) is captured per run in `~/.capy/work/runs/`.
 
+## 2026-12-16 06:36 UTC - h1/h2/h3 hardening wave on Nexus - PASS (6m53s total)
+
+- h1 (planner import hardening, 3m21s): parsePlanObject now rebuilds the root via createPlan and
+  replays every node's actions through the SAME deriveChildState + serializeSeries path the app
+  uses to build and export branches (extracted from rebuildChild, math untouched), comparing
+  canonical strings; tampered lockouts, wrong scores, branches after a decided series, illegal
+  actions, duplicate node ids, wrong team placements and pool mismatches are all rejected with
+  friendly errors. Storage keeps the first plan per id and save replaces every match exactly once.
+  Self-exported plans still round-trip: demo-story beat 5 and planner e2e green. Conductor
+  line-reviewed the diff: validation reuses, not duplicates, the branch math.
+- h2 (howto honesty, 1m26s): non-finite percents and CI bounds render 'n/a' (the old NaN test was
+  re-pinned from '0%' to 'n/a', a deliberate honesty change, documented); summary says 'No ban
+  priority from this pattern.' on flat or negative G2 lift; copied card text includes the overall
+  context line; per-stat LOW SAMPLE badges on the open and overall context stats.
+- h3 (macro zero-sample, 2m06s): zero-denominator shares/rates are now typed null and render
+  'no games in window'/'n/a' (1..4 samples stay numeric and badged); timing histograms render the
+  empty state instead of zero bars; modalPathArrows has an explicit deterministic mode
+  top/bot/tie/unknown, draws no directional arrows on tie or unknown and shows 'path ambiguous
+  (n=...)'. Conductor checked the rewritten selector tests: zero-sample cases now assert null plus
+  low-sample retention, nothing was weakened.
+- llmUsage (h1+h2+h3, Nexus): 145 calls, 354,770 in / 57,858 out. $0 reported (Fireworks-billed).
+
+## 2026-12-16 06:27 UTC - f1b review PASS (8 findings); g1/g2/g3 fix wave green
+
+- f1b (planner + howto + macro core, read-once reviewer) delivered 2 high (imported plans accepted
+  without re-deriving child states, so tampered lockouts/scores could load; howto non-finite rates
+  render as 0% via formatIntegerPercent), 4 medium (duplicate node ids / team placement / pool
+  mismatch unchecked; modalPathArrows hides ties and unknown starts; macro zero-denominator rates
+  collapse to 0; summary always recommends a ban even on flat or negative lift), 2 low (duplicate
+  stored plan ids; card badge and copied text omit some displayed cohorts). Clean verdicts on branch
+  depth caps, disjoint howto cohorts, macro n/window plumbing. Hardening chunked as h1/h2/h3.
+- f1a (recommend core) failed twice more on provider errors (malformed tool arguments, internal
+  issue-build failure). Conductor substituted his own line-by-line review of its scope: players.ts
+  ('other' bucket skipped, deterministic roster order, unassigned roles excluded, pooled rows summed
+  only as numerators) and weights.ts (values match README and methodology exactly); components.ts
+  and recommend.ts were already line-reviewed during c4/c5/c6 with browser verification of outputs.
+  No further reviewer retry; coverage disclosed here.
+- g1 (MacroPanel): opponentSide now compares team ids on both sides (bug made the side always red);
+  formatPercent returns 'n/a' for non-finite; board line rewritten honest: "{team} first objective,
+  all games: grubs first X% (n=..., {window})" plus an optional "; {jungler} on {champ}: starts top
+  Y% (n=...)" clause only when that jungler-champion slice exists; split shares visible, not
+  tooltip-only. macro.spec.ts re-pinned to the new label (documented deliberate copy change).
+- g2 (print): depth-first path headings 'Game 3 (W, L)' with series score remove same-number
+  ambiguity; per-game 'Unavailable (Fearless)' lists via lockoutReason (G1 'None yet'); pool
+  warnings render n/a instead of a fabricated n=0 and carry LOW SAMPLE tags; minComfort is now a
+  prop (default 3); NodeEditor shows disabled-branch reasons inline with aria-describedby.
+- g3 (RecsPanel a11y): roving tabindex with Arrow/Home/End on the tablist, weights popover focus
+  trap + aria-modal + Escape restores focus, evidence wording now "our win probability before Y%,
+  after X% (N readings)". draft.spec.ts extended with an ArrowRight assertion.
+- Each g chunk re-ran the full gate: pnpm lint + 148 Vitest + build + 31 Playwright green.
+- llmUsage (f1 step-limit + f1a failures + f1b + f1c + g1-g3, Nexus): 459 calls, 828,600 in /
+  187,936 out. Junie reports $0 on Nexus (Fireworks-billed).
+
+## 2026-12-16 06:19 UTC - final review wave on Nexus: f1 step-limit, f1c PASS with 12 findings
+
+- f1 (whole-diff reviewer) looped re-reading one test file and hit the cap with no result; re-split
+  into three file-scoped reviewers. f1a/f1b first attempts died on provider errors ("malformed
+  arguments for submit", internal issue-build failure), retried in the fix wave.
+- f1c (view wiring + honesty) delivered: 2 high (MacroPanel opponentSide compares team id to display
+  name so the side is always red; print sheet lacks per-game Fearless lockout context), 4 medium
+  (formatPercent fabricates 0% for non-finite; board line pairs team-wide objective stats with a
+  jungler-champion label and triggers on any action; print path sections ambiguous between same-
+  numbered games; print pool warnings fabricate n=0 and lack low-sample tags), 6 low (tab arrow-key
+  pattern, weights popover focus management, evidence 'our win prob' ownership wording, tooltip-only
+  split values, disabled-branch Reason only in title, hardcoded print minComfort).
+- Conductor verified the high macro side bug directly in the source before accepting it. All 12
+  findings accepted; fixes chunked as g1 (MacroPanel + honest board line + spec), g2 (print sheet
+  completeness + NodeEditor reasons), g3 (RecsPanel a11y + wording). Style gates, side coding, state
+  handling and HowToCard honesty reported clean.
+
+## 2026-12-16 06:06 UTC - e1a/e1b/e1c demo-story spec on Nexus - PASS (8m44s total)
+
+- Three chunks with the testid cookbook worked: e1a (1m28s) scout + howto + offline beats with exact
+  rendered values (Vi 70.2% weighted / 2 of 3, Cassiopeia 63.5% / 2 of 3, n=3; Azir 8/23, 2/8, 5/8
+  with Wilson CIs); e1b (4m48s) draft beat (6 actions click + keyboard, win band change + delta,
+  5 scored recs, evidence with n= and window, apply-to-slot, opponent-thinking) and fearless beat
+  (replay 3000378 G3 lockout counts > 0, sandbox G2 Vi blocked: aria-disabled, forced click changes
+  nothing) plus planner persistence across reload; e1c (2m28s) Bo5 plan, 20-action G1, lose branch
+  with 'Played G1 by C9' lockout tag, notes autosave, print sheet under print media, JSON export and
+  re-import with normalized tree equality (conductor verified import replaces the same plan id, so
+  the comparison is not vacuous).
+- One conductor lint fix: the print stub `() => {}` violated no-empty-function; now `() => undefined`.
+- Full suite green: pnpm lint + 148 Vitest + build + 31 Playwright (demo story 7, viewport 10,
+  drafts/scout/howto/macro/planner 14) in 26.1s.
+
+## 2026-12-16 05:53 UTC - e2 polish sweep on Nexus - PASS (4m24s); e1 demo-story attempt - STEP LIMIT
+
+- e1 (five-beat demo story in one chunk) burned its 150 steps on convention-reading and produced no
+  spec. Re-chunked into e1a/e1b/e1c with a conductor-harvested testid cookbook and pre-derived
+  expected numbers so each chunk reads at most two files. Lesson re-confirmed: even test-writing
+  needs surgical scope on the fallback model.
+- e2 landed clean: meta description + og + inline SVG shield favicon (shape-coded sides), SideBadge
+  in the series score strip (was color-only), removed an outline:none on replay buttons, shared
+  DataStateCard with loading + error + Retry gating the whole app, viewport overflow spec for all
+  five views at 1920x1080 and 1366x768 (10 checks, all pass, no overflow found). Gates: no em dashes,
+  no TODO/lorem in UI copy. Perf: single JS chunk 146.3 KB gzip (budget 400 KB), index.html fetch
+  median about 1ms locally. Full suite green: 148 Vitest + 24 Playwright.
+
 ## 2026-12-16 05:41 UTC - c6 denominator semantics fix on Nexus - PASS (3m54s)
 
 - Deeper defect behind the same symptom, found by reading the pipeline SQL: teamChamp rows carry the

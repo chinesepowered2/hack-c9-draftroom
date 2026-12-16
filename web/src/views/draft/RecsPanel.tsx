@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { ChampionRecord, DraftRoomData } from '../../core/data.ts';
 import {
   STANDARD_WEIGHTS,
@@ -20,6 +21,8 @@ import styles from './RecsPanel.module.css';
 
 type PanelTab = 'recommendations' | 'pools' | 'macro';
 type PresetId = 'standard' | 'denial-heavy' | 'comfort-first';
+
+const TAB_ORDER: readonly PanelTab[] = ['recommendations', 'pools', 'macro'];
 
 const STORAGE_KEY = 'draftroom.recs.weightsPreset';
 
@@ -69,6 +72,18 @@ function storePreset(preset: PresetId): void {
   } catch {
     return;
   }
+}
+
+function focusableIn(container: HTMLElement | null): HTMLElement[] {
+  if (container === null) {
+    return [];
+  }
+  const candidates = container.querySelectorAll<HTMLElement>(
+    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+  );
+  return Array.from(candidates).filter(
+    (element) => !element.hasAttribute('disabled') && element.getAttribute('aria-hidden') !== 'true',
+  );
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -150,7 +165,7 @@ function formatEvidenceDetail(entry: EvidenceEntry): string {
   if (after === undefined || before === undefined || readings === undefined) {
     return entry.detail;
   }
-  return `before ${before}%, after ${after}% (${readings} reading(s))`;
+  return `our win probability before ${before}%, after ${after}% (${readings} reading(s))`;
 }
 
 function withTeamIds(
@@ -222,6 +237,13 @@ export function RecsPanel({
   const [weightsOpen, setWeightsOpen] = useState(false);
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set<string>());
   const applyButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tabRefs = useRef<Record<PanelTab, HTMLButtonElement | null>>({
+    recommendations: null,
+    pools: null,
+    macro: null,
+  });
+  const weightsButtonRef = useRef<HTMLButtonElement | null>(null);
+  const weightsPopoverRef = useRef<HTMLDivElement | null>(null);
 
   const weights = WEIGHT_PRESETS[presetId] ?? STANDARD_WEIGHTS;
   const recommendationState = useMemo(
@@ -264,14 +286,42 @@ export function RecsPanel({
     if (!weightsOpen) {
       return;
     }
-    function handleEscape(event: KeyboardEvent): void {
+    const initialFocus = focusableIn(weightsPopoverRef.current)[0];
+    initialFocus?.focus();
+    function handleKeyDown(event: KeyboardEvent): void {
       if (event.key === 'Escape') {
         setWeightsOpen(false);
+        weightsButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== 'Tab') {
+        return;
+      }
+      const container = weightsPopoverRef.current;
+      if (container === null) {
+        return;
+      }
+      const focusables = focusableIn(container);
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (first === undefined || last === undefined) {
+        event.preventDefault();
+        return;
+      }
+      const active = document.activeElement;
+      if (event.shiftKey) {
+        if (active === first || active === null || !container.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || active === null || !container.contains(active)) {
+        event.preventDefault();
+        first.focus();
       }
     }
-    window.addEventListener('keydown', handleEscape);
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.removeEventListener('keydown', handleEscape);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [weightsOpen]);
 
@@ -305,6 +355,32 @@ export function RecsPanel({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [activeTab, result.isOurTurn, recs, weightsOpen]);
+
+  function handleTabKeyDown(
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    tab: PanelTab,
+  ): void {
+    const currentIndex = TAB_ORDER.indexOf(tab);
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % TAB_ORDER.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + TAB_ORDER.length) % TAB_ORDER.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = TAB_ORDER.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    const nextTab = TAB_ORDER[nextIndex];
+    if (nextTab === undefined) {
+      return;
+    }
+    setActiveTab(nextTab);
+    tabRefs.current[nextTab]?.focus();
+  }
 
   function toggleEvidence(championId: string): void {
     setExpandedIds((previous) => {
@@ -341,12 +417,19 @@ export function RecsPanel({
           type="button"
           role="tab"
           id="recs-tab-recommendations"
+          ref={(node) => {
+            tabRefs.current.recommendations = node;
+          }}
+          tabIndex={activeTab === 'recommendations' ? 0 : -1}
           aria-selected={activeTab === 'recommendations'}
           aria-controls="recs-panel-recommendations"
           className={`${styles['tab']} ${activeTab === 'recommendations' ? styles['tabActive'] : ''}`}
           data-testid="recs-tab-recommendations"
           onClick={() => {
             setActiveTab('recommendations');
+          }}
+          onKeyDown={(event) => {
+            handleTabKeyDown(event, 'recommendations');
           }}
         >
           Recommendations
@@ -355,12 +438,19 @@ export function RecsPanel({
           type="button"
           role="tab"
           id="recs-tab-pools"
+          ref={(node) => {
+            tabRefs.current.pools = node;
+          }}
+          tabIndex={activeTab === 'pools' ? 0 : -1}
           aria-selected={activeTab === 'pools'}
           aria-controls="recs-panel-pools"
           className={`${styles['tab']} ${activeTab === 'pools' ? styles['tabActive'] : ''}`}
           data-testid="recs-tab-pools"
           onClick={() => {
             setActiveTab('pools');
+          }}
+          onKeyDown={(event) => {
+            handleTabKeyDown(event, 'pools');
           }}
         >
           Pools
@@ -369,12 +459,19 @@ export function RecsPanel({
           type="button"
           role="tab"
           id="recs-tab-macro"
+          ref={(node) => {
+            tabRefs.current.macro = node;
+          }}
+          tabIndex={activeTab === 'macro' ? 0 : -1}
           aria-selected={activeTab === 'macro'}
           aria-controls="recs-panel-macro"
           className={`${styles['tab']} ${activeTab === 'macro' ? styles['tabActive'] : ''}`}
           data-testid="recs-tab-macro"
           onClick={() => {
             setActiveTab('macro');
+          }}
+          onKeyDown={(event) => {
+            handleTabKeyDown(event, 'macro');
           }}
         >
           Macro
@@ -394,6 +491,7 @@ export function RecsPanel({
           <div className={styles['weightsWrap']}>
             <button
               type="button"
+              ref={weightsButtonRef}
               className={styles['weightsButton']}
               aria-expanded={weightsOpen}
               aria-controls="recs-weights-popover"
@@ -407,8 +505,10 @@ export function RecsPanel({
             {weightsOpen && (
               <div
                 id="recs-weights-popover"
+                ref={weightsPopoverRef}
                 className={styles['weightsPopover']}
                 role="dialog"
+                aria-modal="true"
                 aria-label="Recommendation weights"
                 data-testid="recs-weights-popover"
               >

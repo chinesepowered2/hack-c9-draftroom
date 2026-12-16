@@ -155,12 +155,12 @@ function revalidateDescendants(node: PlanNode): PlanNode {
   return { ...node, children };
 }
 
-function rebuildChild(
+export function deriveChildState(
   parent: PlanNode,
   parentState: SeriesState,
   child: PlanNode,
   outcome: PlanOutcome,
-): PlanNode {
+): SeriesState {
   const oldChildState = nodeEngineState(child);
   const oldActions = currentGame(oldChildState).actions.map((action) => action.championId);
   const winnerSide = outcome === 'win' ? parent.ourSide : oppositeSide(parent.ourSide);
@@ -201,6 +201,16 @@ function rebuildChild(
       throw error;
     }
   }
+  return childState;
+}
+
+export function rebuildChild(
+  parent: PlanNode,
+  parentState: SeriesState,
+  child: PlanNode,
+  outcome: PlanOutcome,
+): PlanNode {
+  const childState = deriveChildState(parent, parentState, child, outcome);
   const rebuilt: PlanNode = { ...child, draft: serializeSeries(childState) };
   return revalidateDescendants(rebuilt);
 }

@@ -96,6 +96,10 @@ test.describe('Draft Room Series planner', () => {
     await expect(page.getByTestId('lockout-tag-Vi')).toHaveText('Played G1 by C9');
     await page.getByTestId('planner-close-picker').click();
     await expect(page.getByTestId('planner-picker-popover')).toHaveCount(0);
+    await expect(page.getByTestId('planner-branch-win-reason')).toBeVisible();
+    await expect(page.getByTestId('planner-branch-win-reason')).toHaveText(
+      'Complete all 20 actions to branch from this game.',
+    );
 
     const printSheet = page.getByTestId('print-sheet');
     await expect(printSheet).toBeAttached();
@@ -106,6 +110,12 @@ test.describe('Draft Room Series planner', () => {
     await expect(printSheet).toContainText('G2 ban priority');
     await expect(printSheet.getByTestId('print-game-1')).toBeAttached();
     await expect(printSheet.getByTestId('print-game-2')).toBeAttached();
+    await expect(printSheet.getByTestId('print-game-2')).toContainText('Game 2 (L)');
+    await expect(printSheet.getByTestId('print-game-2')).toContainText('Series score:');
+    await expect(printSheet.getByTestId('print-unavailable-1')).toContainText('None yet');
+    const g2Unavailable = printSheet.getByTestId('print-unavailable-2');
+    await expect(g2Unavailable).toContainText('Unavailable (Fearless)');
+    await expect(g2Unavailable).toContainText(/Vi \(G1, .+\)/);
     await expect(
       page.locator('[data-testid^="print-action-1-"][data-kind="pick"]'),
     ).toHaveCount(10);

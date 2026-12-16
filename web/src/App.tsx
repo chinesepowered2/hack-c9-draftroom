@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ContextBar } from './components/ContextBar.tsx';
+import { DataStateCard } from './components/DataStateCard.tsx';
 import { NAV_ITEMS, parseHashToView } from './core/navigation.ts';
 import type { AppView } from './core/navigation.ts';
 import { useDraftStore } from './store/draftStore.ts';
@@ -11,14 +12,26 @@ import styles from './App.module.css';
 
 export function App() {
   const initData = useDraftStore((s) => s.initData);
+  const dataLoaded = useDraftStore((s) => s.dataLoaded);
   const mainRef = useRef<HTMLElement | null>(null);
   const [activeView, setActiveView] = useState<AppView>(() =>
     parseHashToView(window.location.hash),
   );
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    void initData();
-  }, [initData]);
+    let cancelled = false;
+    setLoadError(null);
+    initData().catch((err: unknown) => {
+      if (!cancelled) {
+        setLoadError(err instanceof Error ? err.message : 'Unknown loading error');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [initData, retryCount]);
 
   useEffect(() => {
     function handleHashChange(): void {
@@ -57,7 +70,23 @@ export function App() {
       <ContextBar activeView={activeView} onSelectView={selectView} />
 
       <main ref={mainRef} id="main-content" tabIndex={-1} className={styles['main']}>
-        {activeView === 'draft' || activeNavItem === undefined ? (
+        {loadError !== null ? (
+          <DataStateCard
+            kind="error"
+            title="Could not load draft data"
+            message={`The data files could not be loaded (${loadError}). Check the connection to the preview server, then retry.`}
+            actionLabel="Retry"
+            onAction={() => {
+              setRetryCount((count) => count + 1);
+            }}
+          />
+        ) : !dataLoaded ? (
+          <DataStateCard
+            kind="loading"
+            title="Loading draft data"
+            message="Preparing teams, champions, and model data for this session."
+          />
+        ) : activeView === 'draft' || activeNavItem === undefined ? (
           <DraftView />
         ) : activeView === 'scout' ? (
           <ScoutView key="scout" defaultSelfScout={false} />
