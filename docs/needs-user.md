@@ -1,5 +1,15 @@
 # Needs the owner (newest first)
 
+## 7. Make the repository public before submitting (2026-12-16 06:58 UTC)
+
+The repo is currently **private**, so the release media links (ai-workflow.mp4 on v1.0.0, later the
+demo video) and the README references do not resolve for judges. When you are ready to submit,
+flip Settings -> General -> Danger Zone -> Change visibility to public (or add the judges as
+collaborators if the hackathon allows that). I did not flip it myself: exposing a repo is your call.
+What is safe to expose was enforced on every push: no GRID raw data (only policy-tested aggregates
+in web/public/data), no keys, AGPL-3.0 LICENSE in place. The ElevenLabs and Fireworks keys live only
+in the untracked .env on this VM.
+
 ## 0. JetBrains AI credits exhausted (2026-12-16 03:45 UTC) - fallback active, top-up optional
 
 Junie stopped mid-task with "Insufficient account balance. All tokens in your account have been spent."
