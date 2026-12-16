@@ -1,0 +1,122 @@
+.wrapper {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.teamSide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.teamSideRight {
+  justify-content: flex-end;
+}
+
+.teamName {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.pctBlue {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--blue-accent);
+  min-width: 42px;
+}
+
+.pctRed {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--red-accent);
+  min-width: 42px;
+  text-align: right;
+}
+
+.centerMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.statusText {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.statusMuted {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.deltaChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border-subtle);
+}
+
+.deltaNeutral {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
+.deltaUp {
+  background: var(--ok-bg);
+  color: var(--ok-accent);
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.deltaDown {
+  background: var(--red-bg);
+  color: var(--red-accent);
+  border-color: var(--red-border);
+}
+
+.track {
+  position: relative;
+  height: 8px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--red-accent);
+}
+
+.blueFill {
+  height: 100%;
+  background: var(--blue-accent);
+  transition: width 300ms ease;
+}
+
+.unloadedFill {
+  background: linear-gradient(90deg, rgba(46, 168, 255, 0.45), rgba(46, 168, 255, 0.28));
+}
+
+.midline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-1px);
+  background: rgba(255, 255, 255, 0.45);
+}

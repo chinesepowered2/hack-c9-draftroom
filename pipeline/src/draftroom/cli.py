@@ -8,14 +8,22 @@ import sys
 from typing import Sequence
 
 from draftroom.build import format_report, run_build
-from draftroom.config import resolve_data_dir, resolve_db_path
+from draftroom.config import (
+    resolve_data_dir,
+    resolve_db_path,
+    resolve_ddragon_dir,
+    resolve_export_dir,
+)
+from draftroom.ddragon import format_ddragon_summary, run_ddragon
+from draftroom.export import DEFAULT_DEMO_SERIES_ID, format_export_summary, run_export
 from draftroom.ingest import run_ingest
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="draftroom",
-        description="Draft Room data pipeline for League of Legends Fearless Draft analysis.",
+        description="Draft Room data pipeline for League of Legends Fearless Draft "
+                    "analysis.",
     )
     parser.add_argument(
         "-v",
@@ -41,7 +49,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--data-dir",
         type=str,
         default=None,
-        help="Path to stl-hackathon-2026-grid-starter (default: STL_DATA_DIR or ../stl-hackathon-2026-grid-starter).",
+        help="Path to stl-hackathon-2026-grid-starter (default: STL_DATA_DIR or "
+             "../stl-hackathon-2026-grid-starter).",
     )
     p_ingest.add_argument(
         "--db",
@@ -56,7 +65,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional list of specific series_ids to ingest.",
     )
 
-    p_build = sub.add_parser("build", help="Compute Fearless checks, draft order checks, and coverage.")
+    p_build = sub.add_parser(
+        "build",
+        help="Compute Fearless checks, draft order checks, and coverage.",
+    )
     p_build.add_argument(
         "--data-dir",
         type=str,
@@ -70,8 +82,72 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path to DuckDB file (default: pipeline/.data/draftroom.duckdb).",
     )
 
+    p_ddragon = sub.add_parser(
+        "ddragon",
+        help="Fetch Riot Data Dragon champion metadata into pipeline/.data/ddragon/ "
+             "and populate champions table.",
+    )
+    p_ddragon.add_argument(
+        "--data-dir",
+        type=str,
+        default=None,
+        help="Path to stl-hackathon-2026-grid-starter (for meta/characters.csv).",
+    )
+    p_ddragon.add_argument(
+        "--db",
+        type=str,
+        default=None,
+        help="Path to DuckDB file (default: pipeline/.data/draftroom.duckdb).",
+    )
+    p_ddragon.add_argument(
+        "--ddragon-dir",
+        type=str,
+        default=None,
+        help="Path to Data Dragon cache dir (default: pipeline/.data/ddragon).",
+    )
+    p_ddragon.add_argument(
+        "--force",
+        action="store_true",
+        help="Re-download versions.json and champion.json even if cached.",
+    )
+    p_ddragon.add_argument(
+        "--version",
+        type=str,
+        default=None,
+        help="Optional explicit Data Dragon version to fetch (default: latest).",
+    )
+
     sub.add_parser("train", help="Train win probability model (not implemented yet).")
-    sub.add_parser("export", help="Export static aggregates to web/ (not implemented yet).")
+
+    p_export = sub.add_parser(
+        "export",
+        help="Export static JSON aggregates to web/public/data/.",
+    )
+    p_export.add_argument(
+        "--data-dir",
+        type=str,
+        default=None,
+        help="Path to stl-hackathon-2026-grid-starter (for meta/teams.csv).",
+    )
+    p_export.add_argument(
+        "--db",
+        type=str,
+        default=None,
+        help="Path to DuckDB file (default: pipeline/.data/draftroom.duckdb).",
+    )
+    p_export.add_argument(
+        "--out-dir",
+        type=str,
+        default=None,
+        help="Output directory for JSON aggregates (default: web/public/data).",
+    )
+    p_export.add_argument(
+        "--demo-series",
+        type=str,
+        default=DEFAULT_DEMO_SERIES_ID,
+        help=f"Single real series_id to include in demo_series.json (defa"
+             f"ult: {DEFAULT_DEMO_SERIES_ID}).",
+    )
 
     return parser
 
@@ -100,7 +176,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(
             f"Ingest finished: indexed={summary.total_indexed}, "
             f"ingested={summary.ingested}, skipped={summary.skipped}, "
-            f"warnings={summary.warnings_count}, elapsed={summary.elapsed_s:.2f}s"
+            f"warnings={summary.warnings_count}, elapsed={summary.elapsed_s:.2f}s",
         )
         return 0
 
@@ -111,7 +187,34 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(format_report(report))
         return 0
 
-    if args.command in ("train", "export"):
+    if args.command == "ddragon":
+        data_dir = resolve_data_dir(args.data_dir)
+        db_path = resolve_db_path(args.db)
+        ddragon_dir = resolve_ddragon_dir(args.ddragon_dir)
+        summary = run_ddragon(
+            data_dir=data_dir,
+            db_path=db_path,
+            ddragon_dir=ddragon_dir,
+            force=args.force,
+            version=args.version,
+        )
+        print(format_ddragon_summary(summary))
+        return 0
+
+    if args.command == "export":
+        data_dir = resolve_data_dir(args.data_dir)
+        db_path = resolve_db_path(args.db)
+        out_dir = resolve_export_dir(args.out_dir)
+        summary = run_export(
+            data_dir=data_dir,
+            db_path=db_path,
+            out_dir=out_dir,
+            demo_series_id=args.demo_series,
+        )
+        print(format_export_summary(summary))
+        return 0
+
+    if args.command == "train":
         print("not implemented yet")
         return 0
 

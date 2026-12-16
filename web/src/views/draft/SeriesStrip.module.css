@@ -1,0 +1,166 @@
+.strip {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gamesRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.scoreSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+.scoreTeamBlue {
+  font-weight: 700;
+  color: var(--blue-accent);
+}
+
+.scoreTeamRed {
+  font-weight: 700;
+  color: var(--red-accent);
+}
+
+.scoreNumbers {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.gameList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gamePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  font-size: 12px;
+}
+
+.gameCurrent {
+  border-color: var(--c9-blue);
+  background: var(--c9-blue-soft);
+}
+
+.gameFinished {
+  background: var(--bg-elevated);
+}
+
+.gameLabel {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.liveTag {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c9-blue);
+}
+
+.pendingTag {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.seriesWinner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ok-accent);
+}
+
+.actionsRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.finishGroup,
+.historyGroup,
+.confirmGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btnBlue:not(:disabled) {
+  border-color: var(--blue-border);
+  background: rgba(46, 168, 255, 0.16);
+}
+
+.btnBlue:hover:not(:disabled) {
+  background: rgba(46, 168, 255, 0.28);
+}
+
+.btnRed:not(:disabled) {
+  border-color: var(--red-border);
+  background: rgba(244, 91, 105, 0.16);
+}
+
+.btnRed:hover:not(:disabled) {
+  background: rgba(244, 91, 105, 0.28);
+}
+
+.btnDanger {
+  border-color: var(--red-border);
+  background: var(--red-bg);
+  color: var(--red-accent);
+}
+
+.btnDanger:hover:not(:disabled) {
+  background: rgba(244, 91, 105, 0.28);
+}

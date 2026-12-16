@@ -1,0 +1,500 @@
+import { PRO_ORDER, SERIES_LIMITS } from './order.ts';
+import type {
+  DraftAction,
+  DraftRuleErrorCode,
+  FearlessVariant,
+  GameState,
+  LockedOutChampion,
+  LockoutReason,
+  PlayerComfort,
+  PlayerRemainingPool,
+  PoolWarning,
+  SeriesConfig,
+  SeriesEvent,
+  SeriesFormat,
+  SeriesScore,
+  SeriesState,
+  Side,
+} from './types.ts';
+
+export class DraftRuleError extends Error {
+  readonly code: DraftRuleErrorCode;
+
+  constructor(code: DraftRuleErrorCode, message: string) {
+    super(message);
+    this.name = 'DraftRuleError';
+    this.code = code;
+  }
+}
+
+function createEmptyGame(gameNumber: number): GameState {
+  return {
+    gameNumber,
+    actions: [],
+    winnerSide: null,
+    finished: false,
+  };
+}
+
+function deduplicate(items: readonly string[]): readonly string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of items) {
+    if (!seen.has(item)) {
+      seen.add(item);
+      result.push(item);
+    }
+  }
+  return result;
+}
+
+function resolveVariant(format: SeriesFormat, variant: FearlessVariant): FearlessVariant {
+  return format === 'bo1' ? 'none' : variant;
+}
+
+function teamNameForSide(state: SeriesState, side: Side): string {
+  return side === 'blue' ? state.blueTeam : state.redTeam;
+}
+
+function findFinishedLockout(
+  state: SeriesState,
+  championId: string,
+  restrictToSide: Side | null,
+): LockoutReason | null {
+  for (const game of state.games) {
+    if (!game.finished) {
+      continue;
+    }
+    for (const action of game.actions) {
+      if (action.kind !== 'pick' || action.championId !== championId) {
+        continue;
+      }
+      if (restrictToSide !== null && action.side !== restrictToSide) {
+        continue;
+      }
+      return {
+        gameNumber: game.gameNumber,
+        teamSide: action.side,
+        teamName: teamNameForSide(state, action.side),
+      };
+    }
+  }
+  return null;
+}
+
+export function createSeries(config: SeriesConfig): SeriesState {
+  return {
+    format: config.format,
+    variant: resolveVariant(config.format, config.variant),
+    blueTeam: config.blueTeam,
+    redTeam: config.redTeam,
+    championPool: deduplicate(config.championPool),
+    games: [createEmptyGame(1)],
+    currentGameIndex: 0,
+    seriesWinner: null,
+    events: [],
+    cursor: 0,
+  };
+}
+
+export function currentGame(state: SeriesState): GameState {
+  const game = state.games[state.currentGameIndex];
+  if (game === undefined) {
+    throw new DraftRuleError('INVALID_STATE', 'Series state has no active game at currentGameIndex.');
+  }
+  return game;
+}
+
+export function currentStep(state: SeriesState) {
+  if (state.seriesWinner !== null) {
+    return null;
+  }
+  const game = currentGame(state);
+  if (game.finished) {
+    return null;
+  }
+  const step = PRO_ORDER[game.actions.length];
+  return step ?? null;
+}
+
+export function seriesScore(state: SeriesState): SeriesScore {
+  let blue = 0;
+  let red = 0;
+  for (const game of state.games) {
+    if (game.winnerSide === 'blue') {
+      blue += 1;
+    } else if (game.winnerSide === 'red') {
+      red += 1;
+    }
+  }
+  return { blue, red };
+}
+
+export function isSeriesComplete(state: SeriesState): boolean {
+  return state.seriesWinner !== null;
+}
+
+export function canFinishGame(state: SeriesState): boolean {
+  if (state.seriesWinner !== null) {
+    return false;
+  }
+  const game = currentGame(state);
+  return !game.finished && game.actions.length === PRO_ORDER.length;
+}
+
+export function canUndo(state: SeriesState): boolean {
+  return state.cursor > 0;
+}
+
+export function canRedo(state: SeriesState): boolean {
+  return state.cursor < state.events.length;
+}
+
+export function lockoutReason(
+  state: SeriesState,
+  championId: string,
+  forSide?: Side,
+): LockoutReason | null {
+  if (state.variant === 'none') {
+    return null;
+  }
+  if (state.variant === 'global') {
+    return findFinishedLockout(state, championId, null);
+  }
+  // 'team' variant: a team cannot pick a champion that team picked in an earlier game.
+  if (forSide !== undefined) {
+    return findFinishedLockout(state, championId, forSide);
+  }
+  const step = currentStep(state);
+  if (step?.kind !== 'pick') {
+    return null;
+  }
+  return findFinishedLockout(state, championId, step.side);
+}
+
+export function legalActions(state: SeriesState): readonly string[] {
+  const step = currentStep(state);
+  if (step === null) {
+    return [];
+  }
+  const game = currentGame(state);
+  const usedThisGame = new Set<string>(game.actions.map((action) => action.championId));
+  return state.championPool.filter(
+    (championId) => !usedThisGame.has(championId) && lockoutReason(state, championId) === null,
+  );
+}
+
+function applySingleAction(state: SeriesState, championId: string): SeriesState {
+  if (state.seriesWinner !== null) {
+    throw new DraftRuleError('SERIES_COMPLETE', 'Cannot apply draft action after series is complete.');
+  }
+  const game = currentGame(state);
+  const step = PRO_ORDER[game.actions.length];
+  if (step === undefined || game.finished) {
+    throw new DraftRuleError('GAME_COMPLETE', 'Current game draft already has all 20 actions.');
+  }
+  if (!state.championPool.includes(championId)) {
+    throw new DraftRuleError('UNKNOWN_CHAMPION', `Champion "${championId}" is not in the champion pool.`);
+  }
+  if (game.actions.some((action) => action.championId === championId)) {
+    throw new DraftRuleError(
+      'ALREADY_USED_IN_GAME',
+      `Champion "${championId}" was already picked or banned in game ${game.gameNumber}.`,
+    );
+  }
+  const lockout = lockoutReason(state, championId);
+  if (lockout !== null) {
+    throw new DraftRuleError(
+      'LOCKED_OUT',
+      `Champion "${championId}" is locked out (played in G${lockout.gameNumber} by ${lockout.teamName}).`,
+    );
+  }
+
+  const nextAction: DraftAction = {
+    index: step.index,
+    gameNumber: game.gameNumber,
+    format: state.format,
+    phase: step.phase,
+    kind: step.kind,
+    side: step.side,
+    slot: step.slot,
+    championId,
+  };
+
+  const updatedGame: GameState = {
+    ...game,
+    actions: [...game.actions, nextAction],
+  };
+
+  const updatedGames = state.games.map((g, idx) =>
+    idx === state.currentGameIndex ? updatedGame : g,
+  );
+
+  return {
+    ...state,
+    games: updatedGames,
+  };
+}
+
+function applySingleFinishGame(state: SeriesState, winnerSide: Side): SeriesState {
+  if (state.seriesWinner !== null) {
+    throw new DraftRuleError('SERIES_COMPLETE', 'Cannot finish game after series is complete.');
+  }
+  const game = currentGame(state);
+  if (game.finished || game.actions.length !== PRO_ORDER.length) {
+    throw new DraftRuleError(
+      'GAME_INCOMPLETE',
+      `Game ${game.gameNumber} needs ${PRO_ORDER.length} actions before finishing (has ${game.actions.length}).`,
+    );
+  }
+
+  const finishedGame: GameState = {
+    ...game,
+    winnerSide,
+    finished: true,
+  };
+
+  const updatedGames = state.games.map((g, idx) =>
+    idx === state.currentGameIndex ? finishedGame : g,
+  );
+
+  const limits = SERIES_LIMITS[state.format];
+  const score = seriesScore({ ...state, games: updatedGames });
+  const winnerCount = winnerSide === 'blue' ? score.blue : score.red;
+
+  if (winnerCount >= limits.winsToClinch || updatedGames.length >= limits.maxGames) {
+    return {
+      ...state,
+      games: updatedGames,
+      seriesWinner: winnerSide,
+    };
+  }
+
+  const nextGame = createEmptyGame(game.gameNumber + 1);
+  return {
+    ...state,
+    games: [...updatedGames, nextGame],
+    currentGameIndex: state.currentGameIndex + 1,
+    seriesWinner: null,
+  };
+}
+
+function replayEvents(base: SeriesState, events: readonly SeriesEvent[], cursor: number): SeriesState {
+  let state: SeriesState = {
+    format: base.format,
+    variant: base.variant,
+    blueTeam: base.blueTeam,
+    redTeam: base.redTeam,
+    championPool: base.championPool,
+    games: [createEmptyGame(1)],
+    currentGameIndex: 0,
+    seriesWinner: null,
+    events,
+    cursor,
+  };
+
+  for (let i = 0; i < cursor; i += 1) {
+    const event = events[i];
+    if (event === undefined) {
+      throw new DraftRuleError('INVALID_STATE', `Missing history event at index ${i}.`);
+    }
+    if (event.type === 'action') {
+      state = applySingleAction(state, event.championId);
+    } else {
+      state = applySingleFinishGame(state, event.winnerSide);
+    }
+  }
+
+  return {
+    ...state,
+    events,
+    cursor,
+  };
+}
+
+export function applyAction(state: SeriesState, championId: string): SeriesState {
+  const nextState = applySingleAction(state, championId);
+  const nextEvents: readonly SeriesEvent[] = [
+    ...state.events.slice(0, state.cursor),
+    { type: 'action', championId },
+  ];
+  return {
+    ...nextState,
+    events: nextEvents,
+    cursor: nextEvents.length,
+  };
+}
+
+export function finishGame(state: SeriesState, winnerSide: Side): SeriesState {
+  const nextState = applySingleFinishGame(state, winnerSide);
+  const nextEvents: readonly SeriesEvent[] = [
+    ...state.events.slice(0, state.cursor),
+    { type: 'finishGame', winnerSide },
+  ];
+  return {
+    ...nextState,
+    events: nextEvents,
+    cursor: nextEvents.length,
+  };
+}
+
+export function undo(state: SeriesState): SeriesState {
+  if (!canUndo(state)) {
+    return state;
+  }
+  return replayEvents(state, state.events, state.cursor - 1);
+}
+
+export function redo(state: SeriesState): SeriesState {
+  if (!canRedo(state)) {
+    return state;
+  }
+  return replayEvents(state, state.events, state.cursor + 1);
+}
+
+export function remainingPool(
+  state: SeriesState,
+  playerHistory: readonly PlayerComfort[],
+  side?: Side,
+): readonly PlayerRemainingPool[] {
+  return playerHistory.map((player) => {
+    const uniqueChamps = deduplicate(player.champions);
+    const targetSide = player.side ?? side;
+    const remainingChampions: string[] = [];
+    const lockedOutChampions: LockedOutChampion[] = [];
+
+    for (const championId of uniqueChamps) {
+      const reason =
+        state.variant === 'team'
+          ? lockoutReason(state, championId, targetSide ?? 'blue')
+          : lockoutReason(state, championId);
+      if (reason !== null) {
+        lockedOutChampions.push({ championId, reason });
+      } else {
+        remainingChampions.push(championId);
+      }
+    }
+
+    return {
+      playerId: player.playerId,
+      name: player.name,
+      role: player.role,
+      totalComfort: uniqueChamps.length,
+      remainingChampions,
+      lockedOutChampions,
+    };
+  });
+}
+
+export function poolWarnings(
+  state: SeriesState,
+  playerHistory: readonly PlayerComfort[],
+  minComfort = 3,
+  side?: Side,
+): readonly PoolWarning[] {
+  const pools = remainingPool(state, playerHistory, side);
+  const warnings: PoolWarning[] = [];
+  for (const pool of pools) {
+    if (pool.remainingChampions.length < minComfort) {
+      warnings.push({
+        playerId: pool.playerId,
+        name: pool.name,
+        role: pool.role,
+        remainingCount: pool.remainingChampions.length,
+        minComfort,
+        remainingChampions: pool.remainingChampions,
+      });
+    }
+  }
+  return warnings;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isSide(value: unknown): value is Side {
+  return value === 'blue' || value === 'red';
+}
+
+function isFormat(value: unknown): value is SeriesFormat {
+  return value === 'bo1' || value === 'bo3' || value === 'bo5';
+}
+
+function isVariant(value: unknown): value is FearlessVariant {
+  return value === 'none' || value === 'team' || value === 'global';
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function parseEvents(value: unknown): readonly SeriesEvent[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const parsed: SeriesEvent[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) {
+      return null;
+    }
+    const eventType = item['type'];
+    if (eventType === 'action' && typeof item['championId'] === 'string') {
+      parsed.push({ type: 'action', championId: item['championId'] });
+    } else if (eventType === 'finishGame' && isSide(item['winnerSide'])) {
+      parsed.push({ type: 'finishGame', winnerSide: item['winnerSide'] });
+    } else {
+      return null;
+    }
+  }
+  return parsed;
+}
+
+export function serializeSeries(state: SeriesState): string {
+  return JSON.stringify(state);
+}
+
+export function deserializeSeries(json: string): SeriesState {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    throw new DraftRuleError('INVALID_STATE', 'Series JSON could not be parsed.');
+  }
+  if (!isRecord(raw)) {
+    throw new DraftRuleError('INVALID_STATE', 'Series JSON root must be an object.');
+  }
+
+  const format = raw['format'];
+  const variant = raw['variant'];
+  const blueTeam = raw['blueTeam'];
+  const redTeam = raw['redTeam'];
+  const championPool = raw['championPool'];
+  const cursor = raw['cursor'];
+  const events = parseEvents(raw['events']);
+
+  if (
+    !isFormat(format) ||
+    !isVariant(variant) ||
+    typeof blueTeam !== 'string' ||
+    typeof redTeam !== 'string' ||
+    !isStringArray(championPool) ||
+    events === null ||
+    typeof cursor !== 'number' ||
+    !Number.isInteger(cursor) ||
+    cursor < 0 ||
+    cursor > events.length
+  ) {
+    throw new DraftRuleError('INVALID_STATE', 'Series JSON is missing required fields or has invalid types.');
+  }
+
+  const base = createSeries({
+    format,
+    variant,
+    blueTeam,
+    redTeam,
+    championPool,
+  });
+
+  return replayEvents(base, events, cursor);
+}

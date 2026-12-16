@@ -1,0 +1,16 @@
+import '@fontsource-variable/inter';
+import './styles/theme.css';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './App.tsx';
+
+const rootEl = document.getElementById('root');
+if (rootEl === null) {
+  throw new Error('Root element #root was not found.');
+}
+
+createRoot(rootEl).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

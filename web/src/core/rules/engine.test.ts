@@ -1,0 +1,781 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DraftRuleError,
+  PRO_ORDER,
+  ROLE_LABELS,
+  ROLE_ORDER,
+  SERIES_LIMITS,
+  applyAction,
+  canFinishGame,
+  canRedo,
+  canUndo,
+  createSeries,
+  currentGame,
+  currentStep,
+  deserializeSeries,
+  finishGame,
+  isSeriesComplete,
+  legalActions,
+  lockoutReason,
+  poolWarnings,
+  redo,
+  remainingPool,
+  serializeSeries,
+  seriesScore,
+  undo,
+} from './index.ts';
+import type { PlayerComfort, SeriesConfig, SeriesState, Side } from './index.ts';
+
+function makePool(count: number): readonly string[] {
+  return Array.from({ length: count }, (_, idx) => `Champ${idx + 1}`);
+}
+
+function draftFullGame(state: SeriesState, championIds: readonly string[]): SeriesState {
+  let next = state;
+  for (const championId of championIds) {
+    next = applyAction(next, championId);
+  }
+  return next;
+}
+
+function pick20Legal(state: SeriesState): readonly string[] {
+  const chosen: string[] = [];
+  let sim = state;
+  for (let i = 0; i < 20; i += 1) {
+    const legal = legalActions(sim);
+    const first = legal[0];
+    if (first === undefined) {
+      throw new Error(`No legal champions left at step ${i}`);
+    }
+    chosen.push(first);
+    sim = applyAction(sim, first);
+  }
+  return chosen;
+}
+
+function expectRuleError(fn: () => unknown, expectedCode: string): void {
+  try {
+    fn();
+    expect.fail(`Expected DraftRuleError with code ${expectedCode}, but no error was thrown.`);
+  } catch (err: unknown) {
+    expect(err).toBeInstanceOf(DraftRuleError);
+    if (err instanceof DraftRuleError) {
+      expect(err.code).toBe(expectedCode);
+    }
+  }
+}
+
+describe('PRO_ORDER and constants', () => {
+  it('defines exact 20-step pro draft order across all 4 phases', () => {
+    expect(PRO_ORDER).toHaveLength(20);
+    expect(PRO_ORDER.map((s) => s.index)).toEqual(Array.from({ length: 20 }, (_, i) => i));
+
+    // Ban phase 1: B, R, B, R, B, R
+    const ban1 = PRO_ORDER.slice(0, 6);
+    expect(ban1.every((s) => s.phase === 'ban1' && s.kind === 'ban')).toBe(true);
+    expect(ban1.map((s) => `${s.side[0]?.toUpperCase()}${s.slot}`)).toEqual([
+      'B1',
+      'R1',
+      'B2',
+      'R2',
+      'B3',
+      'R3',
+    ]);
+
+    // Pick phase 1: B1, R1, R2, B2, B3, R3
+    const pick1 = PRO_ORDER.slice(6, 12);
+    expect(pick1.every((s) => s.phase === 'pick1' && s.kind === 'pick')).toBe(true);
+    expect(pick1.map((s) => `${s.side[0]?.toUpperCase()}${s.slot}`)).toEqual([
+      'B1',
+      'R1',
+      'R2',
+      'B2',
+      'B3',
+      'R3',
+    ]);
+
+    // Ban phase 2: R4, B4, R5, B5 (red bans first)
+    const ban2 = PRO_ORDER.slice(12, 16);
+    expect(ban2.every((s) => s.phase === 'ban2' && s.kind === 'ban')).toBe(true);
+    expect(ban2.map((s) => `${s.side[0]?.toUpperCase()}${s.slot}`)).toEqual([
+      'R4',
+      'B4',
+      'R5',
+      'B5',
+    ]);
+
+    // Pick phase 2: R4, B4, B5, R5
+    const pick2 = PRO_ORDER.slice(16, 20);
+    expect(pick2.every((s) => s.phase === 'pick2' && s.kind === 'pick')).toBe(true);
+    expect(pick2.map((s) => `${s.side[0]?.toUpperCase()}${s.slot}`)).toEqual([
+      'R4',
+      'B4',
+      'B5',
+      'R5',
+    ]);
+  });
+
+  it('defines series format limits and role constants', () => {
+    expect(SERIES_LIMITS.bo1).toEqual({ maxGames: 1, winsToClinch: 1 });
+    expect(SERIES_LIMITS.bo3).toEqual({ maxGames: 3, winsToClinch: 2 });
+    expect(SERIES_LIMITS.bo5).toEqual({ maxGames: 5, winsToClinch: 3 });
+    expect(ROLE_ORDER).toEqual(['top', 'jgl', 'mid', 'bot', 'sup']);
+    expect(ROLE_LABELS.jgl).toBe('Jgl');
+  });
+});
+
+describe('createSeries and determinism', () => {
+  it('forces variant none on bo1 regardless of configured variant', () => {
+    const pool = makePool(30);
+    const sGlobal = createSeries({
+      format: 'bo1',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: pool,
+    });
+    const sTeam = createSeries({
+      format: 'bo1',
+      variant: 'team',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: pool,
+    });
+    expect(sGlobal.variant).toBe('none');
+    expect(sTeam.variant).toBe('none');
+  });
+
+  it('deduplicates championPool and preserves order', () => {
+    const state = createSeries({
+      format: 'bo3',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: ['Azir', 'Vi', 'Azir', 'Jinx', 'Vi'],
+    });
+    expect(state.championPool).toEqual(['Azir', 'Vi', 'Jinx']);
+  });
+
+  it('produces identical deterministic states for identical inputs and preserves immutability', () => {
+    const pool = makePool(25);
+    const cfg: SeriesConfig = {
+      format: 'bo5',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: pool,
+    };
+    const s1 = createSeries(cfg);
+    const s2 = createSeries(cfg);
+
+    const a1 = applyAction(applyAction(s1, 'Champ1'), 'Champ2');
+    const a2 = applyAction(applyAction(s2, 'Champ1'), 'Champ2');
+
+    expect(a1).toEqual(a2);
+    // Original state unchanged
+    expect(currentGame(s1).actions).toHaveLength(0);
+    expect(currentGame(a1).actions).toHaveLength(2);
+    expect(currentGame(a1).actions[0]).toEqual({
+      index: 0,
+      gameNumber: 1,
+      format: 'bo5',
+      phase: 'ban1',
+      kind: 'ban',
+      side: 'blue',
+      slot: 1,
+      championId: 'Champ1',
+    });
+    expect(currentGame(a1).actions[1]).toEqual({
+      index: 1,
+      gameNumber: 1,
+      format: 'bo5',
+      phase: 'ban1',
+      kind: 'ban',
+      side: 'red',
+      slot: 1,
+      championId: 'Champ2',
+    });
+  });
+});
+
+describe('Fearless variants across G1..G5', () => {
+  it('variant none allows reusing all picks and bans across all 5 games of a Bo5', () => {
+    const pool = makePool(25);
+    let state = createSeries({
+      format: 'bo5',
+      variant: 'none',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: pool,
+    });
+    const same20 = pool.slice(0, 20);
+    const winners: readonly Side[] = ['blue', 'red', 'blue', 'red', 'blue'];
+
+    for (let g = 0; g < winners.length; g += 1) {
+      const winner = winners[g];
+      if (winner === undefined) {
+        throw new Error('Missing winner');
+      }
+      expect(currentGame(state).gameNumber).toBe(g + 1);
+      expect(legalActions(state)).toEqual(pool);
+      for (const c of same20) {
+        expect(lockoutReason(state, c)).toBeNull();
+      }
+      state = draftFullGame(state, same20);
+      expect(canFinishGame(state)).toBe(true);
+      expect(currentStep(state)).toBeNull();
+      expect(legalActions(state)).toEqual([]);
+      state = finishGame(state, winner);
+    }
+
+    expect(isSeriesComplete(state)).toBe(true);
+    expect(state.seriesWinner).toBe('blue');
+    expect(seriesScore(state)).toEqual({ blue: 3, red: 2 });
+    expect(canFinishGame(state)).toBe(false);
+    expect(currentStep(state)).toBeNull();
+  });
+
+  it('variant global locks out all 10 picks per game for both teams across G1..G5 while bans never consume', () => {
+    const pool = makePool(80);
+    let state = createSeries({
+      format: 'bo5',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: pool,
+    });
+
+    const winners: readonly Side[] = ['blue', 'red', 'blue', 'red', 'red'];
+    const allLockedPicks = new Map<string, { gameNumber: number; side: Side }>();
+    let previousBans: string[] = [];
+
+    for (let g = 0; g < winners.length; g += 1) {
+      const winner = winners[g];
+      if (winner === undefined) {
+        throw new Error('Missing winner');
+      }
+      const gameNum = g + 1;
+      expect(currentGame(state).gameNumber).toBe(gameNum);
+
+      // Verify all prior picks are locked out and unavailable in legalActions
+      const legalAtStart = new Set(legalActions(state));
+      expect(legalAtStart.size).toBe(pool.length - allLockedPicks.size);
+
+      for (const [champ, info] of allLockedPicks.entries()) {
+        expect(legalAtStart.has(champ)).toBe(false);
+        expect(lockoutReason(state, champ)).toEqual({
+          gameNumber: info.gameNumber,
+          teamSide: info.side,
+          teamName: info.side === 'blue' ? 'Cloud9 Kia' : 'Demo Opponent',
+        });
+        // Trying to ban or pick a globally locked-out champion throws LOCKED_OUT
+        expectRuleError(() => applyAction(state, champ), 'LOCKED_OUT');
+      }
+
+      // Verify all prior bans are still legal (bans never consume)
+      for (const banned of previousBans) {
+        if (!allLockedPicks.has(banned)) {
+          expect(legalAtStart.has(banned)).toBe(true);
+          expect(lockoutReason(state, banned)).toBeNull();
+        }
+      }
+
+      const chosen = pick20Legal(state);
+      state = draftFullGame(state, chosen);
+
+      // Record this game's bans and picks
+      const finishedActions = currentGame(state).actions;
+      expect(finishedActions.every((a) => a.gameNumber === gameNum && a.format === 'bo5')).toBe(
+        true,
+      );
+      previousBans = finishedActions.filter((a) => a.kind === 'ban').map((a) => a.championId);
+      for (const action of finishedActions) {
+        if (action.kind === 'pick') {
+          allLockedPicks.set(action.championId, { gameNumber: gameNum, side: action.side });
+        }
+      }
+
+      state = finishGame(state, winner);
+    }
+
+    // By end of G5, 50 champions were picked across G1..G5
+    expect(allLockedPicks.size).toBe(50);
+    expect(state.seriesWinner).toBe('red');
+    expect(seriesScore(state)).toEqual({ blue: 2, red: 3 });
+  });
+
+  it('variant team blocks own earlier picks, allows opponent reuse, allows banning own earlier picks, and ignores bans', () => {
+    const pool = makePool(40);
+    let state = createSeries({
+      format: 'bo5',
+      variant: 'team',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: pool,
+    });
+
+    // Draft G1 with known champions
+    const g1Champs = pool.slice(0, 20);
+    state = draftFullGame(state, g1Champs);
+    const g1Actions = currentGame(state).actions;
+    const g1BlueBans = g1Actions
+      .filter((a) => a.kind === 'ban' && a.side === 'blue')
+      .map((a) => a.championId);
+    const g1BluePicks = g1Actions
+      .filter((a) => a.kind === 'pick' && a.side === 'blue')
+      .map((a) => a.championId);
+    const g1RedPicks = g1Actions
+      .filter((a) => a.kind === 'pick' && a.side === 'red')
+      .map((a) => a.championId);
+
+    const bluePick1 = g1BluePicks[0];
+    const bluePick2 = g1BluePicks[1];
+    const redPick1 = g1RedPicks[0];
+    const blueBan1 = g1BlueBans[0];
+    if (!bluePick1 || !bluePick2 || !redPick1 || !blueBan1) {
+      throw new Error('Expected G1 picks and bans');
+    }
+
+    state = finishGame(state, 'blue');
+
+    // G2 step 0 is Blue Ban 1: Blue CAN ban bluePick1 (to deny Red from picking it!)
+    expect(currentStep(state)?.kind).toBe('ban');
+    expect(currentStep(state)?.side).toBe('blue');
+    expect(lockoutReason(state, bluePick1)).toBeNull();
+    // Explicit side query still reports Blue's pick lockout from G1
+    expect(lockoutReason(state, bluePick1, 'blue')).toEqual({
+      gameNumber: 1,
+      teamSide: 'blue',
+      teamName: 'Cloud9 Kia',
+    });
+    expect(lockoutReason(state, bluePick1, 'red')).toBeNull();
+
+    // Blue bans bluePick1 on step 0, then complete Ban Phase 1 (steps 1..5) with fresh champs
+    state = applyAction(state, bluePick1);
+    state = applyAction(state, 'Champ21');
+    state = applyAction(state, 'Champ22');
+    state = applyAction(state, 'Champ23');
+    state = applyAction(state, 'Champ24');
+    state = applyAction(state, 'Champ25');
+
+    // Step 6 is Blue Pick 1:
+    // - bluePick2 is locked out for Blue (played G1 by Blue)
+    // - redPick1 IS legal for Blue (opponent reuse allowed!)
+    // - blueBan1 IS legal for Blue (bans never consume!)
+    expect(currentStep(state)?.kind).toBe('pick');
+    expect(currentStep(state)?.side).toBe('blue');
+    expect(lockoutReason(state, bluePick2)).toEqual({
+      gameNumber: 1,
+      teamSide: 'blue',
+      teamName: 'Cloud9 Kia',
+    });
+    expect(lockoutReason(state, redPick1)).toBeNull();
+    expect(lockoutReason(state, blueBan1)).toBeNull();
+    expectRuleError(() => applyAction(state, bluePick2), 'LOCKED_OUT');
+
+    // Blue picks redPick1 (reusing Red's G1 pick!)
+    state = applyAction(state, redPick1);
+
+    // Step 7 is Red Pick 1:
+    // - bluePick2 IS legal for Red (reusing Blue's G1 pick!)
+    // - g1RedPicks[1] is locked out for Red
+    const redPick2 = g1RedPicks[1];
+    if (!redPick2) {
+      throw new Error('Expected redPick2');
+    }
+    expect(lockoutReason(state, bluePick2)).toBeNull();
+    expect(lockoutReason(state, redPick2)).toEqual({
+      gameNumber: 1,
+      teamSide: 'red',
+      teamName: 'Demo Opponent',
+    });
+    expectRuleError(() => applyAction(state, redPick2), 'LOCKED_OUT');
+
+    // Red picks bluePick2
+    state = applyAction(state, bluePick2);
+
+    // Finish remaining G2 actions
+    while (currentStep(state) !== null) {
+      const nextLegal = legalActions(state)[0];
+      if (nextLegal === undefined) {
+        throw new Error('Expected legal champion');
+      }
+      state = applyAction(state, nextLegal);
+    }
+
+    // With 20 actions done (currentStep === null), un-sided lockoutReason in team variant returns null
+    expect(lockoutReason(state, bluePick2)).toBeNull();
+
+    state = finishGame(state, 'red');
+
+    // In G3, bluePick2 was picked by Blue in G1 AND by Red in G2 -> locked out for BOTH teams!
+    expect(lockoutReason(state, bluePick2, 'blue')).toEqual({
+      gameNumber: 1,
+      teamSide: 'blue',
+      teamName: 'Cloud9 Kia',
+    });
+    expect(lockoutReason(state, bluePick2, 'red')).toEqual({
+      gameNumber: 2,
+      teamSide: 'red',
+      teamName: 'Demo Opponent',
+    });
+  });
+
+  it('completes bo1 after 1 game and bo3 after 2 wins', () => {
+    const pool = makePool(25);
+    const bo1 = createSeries({
+      format: 'bo1',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: pool,
+    });
+    const bo1Done = finishGame(draftFullGame(bo1, pool.slice(0, 20)), 'red');
+    expect(isSeriesComplete(bo1Done)).toBe(true);
+    expect(bo1Done.seriesWinner).toBe('red');
+    expect(seriesScore(bo1Done)).toEqual({ blue: 0, red: 1 });
+
+    let bo3 = createSeries({
+      format: 'bo3',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: makePool(50),
+    });
+    bo3 = finishGame(draftFullGame(bo3, pick20Legal(bo3)), 'blue');
+    expect(isSeriesComplete(bo3)).toBe(false);
+    bo3 = finishGame(draftFullGame(bo3, pick20Legal(bo3)), 'blue');
+    expect(isSeriesComplete(bo3)).toBe(true);
+    expect(bo3.seriesWinner).toBe('blue');
+    expect(seriesScore(bo3)).toEqual({ blue: 2, red: 0 });
+  });
+});
+
+describe('undo and redo across action and game boundaries', () => {
+  it('handles no-op undo/redo, full game-boundary undo/redo, and redraw truncation', () => {
+    const pool = makePool(50);
+    const initial = createSeries({
+      format: 'bo3',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: pool,
+    });
+
+    // No-op when empty
+    expect(canUndo(initial)).toBe(false);
+    expect(canRedo(initial)).toBe(false);
+    expect(undo(initial)).toBe(initial);
+    expect(redo(initial)).toBe(initial);
+
+    // Complete G1 (20 actions)
+    const g1Champs = pool.slice(0, 20);
+    const g1BeforeLast = draftFullGame(initial, g1Champs.slice(0, 19));
+    const lastChamp = g1Champs[19];
+    if (lastChamp === undefined) {
+      throw new Error('Expected 20th champ');
+    }
+    const g1Full = applyAction(g1BeforeLast, lastChamp);
+    const g2Start = finishGame(g1Full, 'blue');
+    const g2Action1 = applyAction(g2Start, 'Champ21');
+
+    expect(currentGame(g2Action1).gameNumber).toBe(2);
+    expect(currentGame(g2Action1).actions).toHaveLength(1);
+
+    // Undo G2 action 1 -> G2 empty
+    const u1 = undo(g2Action1);
+    expect(currentGame(u1).gameNumber).toBe(2);
+    expect(currentGame(u1).actions).toHaveLength(0);
+    expect(canRedo(u1)).toBe(true);
+
+    // Undo across game boundary -> G1 full, unfinished
+    const u2 = undo(u1);
+    expect(u2.games).toHaveLength(1);
+    expect(currentGame(u2).gameNumber).toBe(1);
+    expect(currentGame(u2).finished).toBe(false);
+    expect(currentGame(u2).winnerSide).toBeNull();
+    expect(currentGame(u2).actions).toHaveLength(20);
+    expect(canFinishGame(u2)).toBe(true);
+
+    // Undo action 20 of G1 -> 19 actions
+    const u3 = undo(u2);
+    expect(currentGame(u3).actions).toHaveLength(19);
+    expect(canFinishGame(u3)).toBe(false);
+
+    // Redo all 3 steps back to exact g2Action1 state
+    const r3 = redo(redo(redo(u3)));
+    expect(r3).toEqual(g2Action1);
+    expect(canRedo(r3)).toBe(false);
+
+    // Redraw after undo: undo to u3 (19 actions), pick a different 20th champion
+    const redrawn = applyAction(u3, 'Champ30');
+    expect(canRedo(redrawn)).toBe(false);
+    expect(currentGame(redrawn).actions[19]?.championId).toBe('Champ30');
+
+    // Finish with Red winning instead of Blue
+    const redWonG1 = finishGame(redrawn, 'red');
+    expect(seriesScore(redWonG1)).toEqual({ blue: 0, red: 1 });
+    expect(canRedo(redWonG1)).toBe(false);
+  });
+});
+
+describe('remainingPool and poolWarnings', () => {
+  const players: readonly PlayerComfort[] = [
+    {
+      playerId: 'p-mid',
+      name: 'MidPlayer',
+      role: 'mid',
+      champions: ['Champ7', 'Champ8', 'Champ9', 'Champ10', 'Champ7'], // duplicate Champ7 -> 4 unique
+      side: 'blue',
+    },
+    {
+      playerId: 'p-top',
+      name: 'TopPlayer',
+      role: 'top',
+      champions: ['Champ11', 'Champ12', 'Champ17', 'Champ18', 'Champ25'],
+      side: 'red',
+    },
+    {
+      playerId: 'p-noside',
+      name: 'FlexPlayer',
+      role: 'jgl',
+      champions: ['Champ7', 'Champ10', 'Champ26'],
+    },
+  ];
+
+  it('shrinks remaining pools under global variant and fires warnings at configured thresholds', () => {
+    const pool = makePool(40);
+    let state = createSeries({
+      format: 'bo5',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: pool,
+    });
+
+    // Before G1 finishes, full pools available
+    const initialPools = remainingPool(state, players);
+    expect(initialPools[0]?.totalComfort).toBe(4);
+    expect(initialPools[0]?.remainingChampions).toEqual(['Champ7', 'Champ8', 'Champ9', 'Champ10']);
+    expect(poolWarnings(state, players)).toEqual([]);
+
+    // Draft G1 where indices 6..11 (picks: Champ7..Champ12) and 16..19 (picks: Champ17..Champ20) are picked
+    state = draftFullGame(state, pool.slice(0, 20));
+    state = finishGame(state, 'blue');
+
+    const g2Pools = remainingPool(state, players);
+    // MidPlayer had Champ7, Champ8, Champ9, Champ10 -> all 4 were picked in G1!
+    expect(g2Pools[0]?.remainingChampions).toEqual([]);
+    expect(g2Pools[0]?.lockedOutChampions).toHaveLength(4);
+    // TopPlayer had Champ11, Champ12, Champ17, Champ18, Champ25 -> only Champ25 remains!
+    expect(g2Pools[1]?.remainingChampions).toEqual(['Champ25']);
+    // FlexPlayer had Champ7, Champ10, Champ26 -> only Champ26 remains!
+    expect(g2Pools[2]?.remainingChampions).toEqual(['Champ26']);
+
+    // Default threshold 3 flags all 3 players
+    const defaultWarnings = poolWarnings(state, players);
+    expect(defaultWarnings.map((w) => w.playerId)).toEqual(['p-mid', 'p-top', 'p-noside']);
+    expect(defaultWarnings[0]?.remainingCount).toBe(0);
+    expect(defaultWarnings[0]?.minComfort).toBe(3);
+
+    // Threshold 1 flags only MidPlayer (0 < 1), not TopPlayer or FlexPlayer (1 < 1 is false)
+    const strictWarnings = poolWarnings(state, players, 1);
+    expect(strictWarnings.map((w) => w.playerId)).toEqual(['p-mid']);
+
+    // Threshold 0 fires no warnings
+    expect(poolWarnings(state, players, 0)).toEqual([]);
+  });
+
+  it('respects per-side lockouts in team variant', () => {
+    const pool = makePool(40);
+    let state = createSeries({
+      format: 'bo5',
+      variant: 'team',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: pool,
+    });
+    // Pick phase 1: idx 6(B)=Champ7, 7(R)=Champ8, 8(R)=Champ9, 9(B)=Champ10, 10(B)=Champ11, 11(R)=Champ12
+    // Pick phase 2: idx 16(R)=Champ17, 17(B)=Champ18, 18(B)=Champ19, 19(R)=Champ20
+    state = finishGame(draftFullGame(state, pool.slice(0, 20)), 'blue');
+
+    const pools = remainingPool(state, players);
+    // MidPlayer (blue): Champ7 (B) & Champ10 (B) locked out; Champ8 (R) & Champ9 (R) remain!
+    expect(pools[0]?.remainingChampions).toEqual(['Champ8', 'Champ9']);
+    // TopPlayer (red): Champ12 (R) & Champ17 (R) locked out; Champ11 (B), Champ18 (B), Champ25 remain!
+    expect(pools[1]?.remainingChampions).toEqual(['Champ11', 'Champ18', 'Champ25']);
+    // FlexPlayer (no side -> defaults to 'blue' when side arg omitted): Champ7 (B) & Champ10 (B) locked out
+    expect(pools[2]?.remainingChampions).toEqual(['Champ26']);
+
+    // Passing explicit side='red' for players without side
+    const flexPlayer = players[2];
+    if (flexPlayer === undefined) {
+      throw new Error('Expected flexPlayer');
+    }
+    const redPools = remainingPool(state, [flexPlayer], 'red');
+    expect(redPools[0]?.remainingChampions).toEqual(['Champ7', 'Champ10', 'Champ26']);
+  });
+});
+
+describe('serialization round-trip and validation', () => {
+  it('round-trips full series state including undo/redo history', () => {
+    const pool = makePool(40);
+    let state = createSeries({
+      format: 'bo5',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: pool,
+    });
+    state = finishGame(draftFullGame(state, pool.slice(0, 20)), 'blue');
+    state = finishGame(draftFullGame(state, pick20Legal(state)), 'red');
+    state = applyAction(state, legalActions(state)[0] ?? 'Champ1');
+    state = applyAction(state, legalActions(state)[0] ?? 'Champ2');
+    state = undo(state); // cursor is mid-history with redo available
+
+    const json = serializeSeries(state);
+    const restored = deserializeSeries(json);
+
+    expect(restored).toEqual(state);
+    expect(canUndo(restored)).toBe(true);
+    expect(canRedo(restored)).toBe(true);
+    expect(currentGame(redo(restored)).actions).toHaveLength(2);
+  });
+
+  it('rejects malformed JSON and invalid schemas', () => {
+    expectRuleError(() => deserializeSeries('{not json'), 'INVALID_STATE');
+    expectRuleError(() => deserializeSeries('[]'), 'INVALID_STATE');
+    expectRuleError(() => deserializeSeries('null'), 'INVALID_STATE');
+    expectRuleError(() => deserializeSeries('{}'), 'INVALID_STATE');
+    expectRuleError(
+      () =>
+        deserializeSeries(
+          JSON.stringify({
+            format: 'bo7',
+            variant: 'global',
+            blueTeam: 'A',
+            redTeam: 'B',
+            championPool: [],
+            events: [],
+            cursor: 0,
+          }),
+        ),
+      'INVALID_STATE',
+    );
+    expectRuleError(
+      () =>
+        deserializeSeries(
+          JSON.stringify({
+            format: 'bo5',
+            variant: 'global',
+            blueTeam: 'A',
+            redTeam: 'B',
+            championPool: ['Azir'],
+            events: 'not-an-array',
+            cursor: 0,
+          }),
+        ),
+      'INVALID_STATE',
+    );
+    expectRuleError(
+      () =>
+        deserializeSeries(
+          JSON.stringify({
+            format: 'bo5',
+            variant: 'global',
+            blueTeam: 'A',
+            redTeam: 'B',
+            championPool: ['Azir'],
+            events: ['bad-item'],
+            cursor: 0,
+          }),
+        ),
+      'INVALID_STATE',
+    );
+    expectRuleError(
+      () =>
+        deserializeSeries(
+          JSON.stringify({
+            format: 'bo5',
+            variant: 'global',
+            blueTeam: 'A',
+            redTeam: 'B',
+            championPool: ['Azir'],
+            events: [{ type: 'unknown' }],
+            cursor: 0,
+          }),
+        ),
+      'INVALID_STATE',
+    );
+    expectRuleError(
+      () =>
+        deserializeSeries(
+          JSON.stringify({
+            format: 'bo5',
+            variant: 'global',
+            blueTeam: 'A',
+            redTeam: 'B',
+            championPool: ['Azir'],
+            events: [{ type: 'action', championId: 'Azir' }],
+            cursor: 5,
+          }),
+        ),
+      'INVALID_STATE',
+    );
+  });
+});
+
+describe('illegal action and invalid state rejections', () => {
+  it('rejects unknown champions, duplicate champions in game, premature finish, and extra actions', () => {
+    const pool = makePool(25);
+    let state = createSeries({
+      format: 'bo1',
+      variant: 'none',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: pool,
+    });
+
+    expectRuleError(() => applyAction(state, 'NotAChamp'), 'UNKNOWN_CHAMPION');
+    expectRuleError(() => finishGame(state, 'blue'), 'GAME_INCOMPLETE');
+
+    state = applyAction(state, 'Champ1');
+    expectRuleError(() => applyAction(state, 'Champ1'), 'ALREADY_USED_IN_GAME');
+
+    // Fill remaining 19 actions
+    state = draftFullGame(state, pool.slice(1, 20));
+    expectRuleError(() => applyAction(state, 'Champ21'), 'GAME_COMPLETE');
+
+    // Finish Bo1
+    state = finishGame(state, 'blue');
+    expectRuleError(() => applyAction(state, 'Champ21'), 'SERIES_COMPLETE');
+    expectRuleError(() => finishGame(state, 'red'), 'SERIES_COMPLETE');
+  });
+
+  it('rejects corrupted state with out-of-range currentGameIndex or finished game step', () => {
+    const base = createSeries({
+      format: 'bo3',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'Demo Opponent',
+      championPool: makePool(25),
+    });
+
+    const badIndex: SeriesState = { ...base, currentGameIndex: 99 };
+    expectRuleError(() => currentGame(badIndex), 'INVALID_STATE');
+
+    const finishedWithoutSeriesWinner: SeriesState = {
+      ...base,
+      games: [{ gameNumber: 1, actions: [], winnerSide: 'blue', finished: true }],
+    };
+    expect(currentStep(finishedWithoutSeriesWinner)).toBeNull();
+    expect(canFinishGame(finishedWithoutSeriesWinner)).toBe(false);
+
+    const badCursor: SeriesState = {
+      ...base,
+      events: [],
+      cursor: 2,
+    };
+    expectRuleError(() => undo(badCursor), 'INVALID_STATE');
+  });
+});

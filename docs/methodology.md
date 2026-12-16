@@ -76,8 +76,29 @@ uncertainty band, browser parity test)
 
 ## 6. Macro context extraction
 
-(to be completed after the aggregate milestone: role inference and its validation rate, jungle path
-binning, objective timing, first-blood/first-tower rates, lane swap detection)
+**Role inference (validated).** GRID gives positions, not roles. For each player-game we classify
+early-game snapshots (t = 60..150s, positions stored to 240s) into base/top/mid/bot/jungle corridors on the
+15,000-unit Summoner's Rift square (documented thresholds in `pipeline/src/draftroom/aggregates.py`, e.g.
+mid is |x - y| < 1600 within the mid-band, side lanes need a 6,500-unit diagonal offset so outer camps
+never count as lane). Assignment: jungle first (jungle-time fraction >= 0.15 plus a movement bonus), then
+mid (fraction >= 0.30), then top solo vs the bot duo by proximity pairing with a shared-lane bonus; a duo
+paired top with the solo bot is flagged as a lane swap, not mis-assigned. ADC vs support inside the duo
+uses Data Dragon champion tags (Marksman +, Support/Tank -) with roaming as tie-break, which fixes the
+weak position-only signal between the two. Result on the full corpus: 16,970 player-games, 99.61%
+assigned, 5.16% lane-swap team-games. Validation: all 19 spot-checked known pros resolve to their correct
+primary role, including the hard support/ADC pairs (Vulcan, Busio, Winsome support; Zven, Berserker, Massu
+bot; Blaber, Inspired jungle; Loki, Jojopyun mid; Thanatos, Bwipo top).
+
+**Jungler first clear.** Jungle-role snapshots at t <= 240s are binned into a 24x24 density grid per
+player + champion: 48,210 grid rows collapse to 1,251 export entries (cells with counts only, no event
+data). Start side comes from the first out-of-base quadrant at t = 90..150s (y > x is top side for both
+teams). The UI draws a schematic square from density only: no Riot map art is shipped or traced.
+
+**Objectives and firsts.** Per team: first-objective choice counts (grubs/dragon/herald), take-time
+histograms in 30s bins to 20:00, first-blood and first-tower rates and average times, and the lane-swap
+rate from the role pass. Example (Rogue, 29 games): grubs first 17, dragon 12; first blood 48.3%
+(14/29) at 311s average; first tower 41.4% (12/29) at 859s; lane swap 10.3% (3/29). Every rate ships with
+its n; small samples like this are context, not predictions.
 
 ## 7. Recommendations
 

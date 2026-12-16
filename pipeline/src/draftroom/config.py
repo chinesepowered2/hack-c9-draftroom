@@ -8,6 +8,8 @@ from pathlib import Path
 PIPELINE_DIR = Path(__file__).resolve().parents[2]
 REPO_ROOT = PIPELINE_DIR.parent
 DEFAULT_DB_PATH = PIPELINE_DIR / ".data" / "draftroom.duckdb"
+DEFAULT_DDRAGON_DIR = PIPELINE_DIR / ".data" / "ddragon"
+DEFAULT_EXPORT_DIR = REPO_ROOT / "web" / "public" / "data"
 DEFAULT_DATA_DIR_REL = "../stl-hackathon-2026-grid-starter"
 
 
@@ -36,6 +38,32 @@ def resolve_data_dir(explicit: str | Path | None = None) -> Path:
 
 def resolve_db_path(explicit: str | Path | None = None) -> Path:
     """Resolve the DuckDB file path and ensure its parent directory exists."""
-    path = Path(explicit).expanduser().resolve() if explicit is not None else DEFAULT_DB_PATH
+    path = (
+        Path(
+            explicit,
+        ).expanduser().resolve() if explicit is not None else DEFAULT_DB_PATH
+    )
     path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def resolve_ddragon_dir(explicit: str | Path | None = None) -> Path:
+    """Resolve the local git-ignored Data Dragon cache directory."""
+    path = (
+        Path(
+            explicit,
+        ).expanduser().resolve() if explicit is not None else DEFAULT_DDRAGON_DIR
+    )
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def resolve_export_dir(explicit: str | Path | None = None) -> Path:
+    """Resolve the static web export directory (default: web/public/data)."""
+    path = (
+        Path(
+            explicit,
+        ).expanduser().resolve() if explicit is not None else DEFAULT_EXPORT_DIR
+    )
+    path.mkdir(parents=True, exist_ok=True)
     return path

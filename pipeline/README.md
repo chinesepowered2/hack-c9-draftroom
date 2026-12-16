@@ -15,12 +15,14 @@ Data directory defaults to `STL_DATA_DIR`, falling back to `../stl-hackathon-202
 
 - `uv run draftroom ingest [--workers 4] [--force] [--data-dir PATH] [--db PATH]`
   Streams every `lol/events_*_grid.jsonl.zst` listed in `lol/series.csv` without decompressing to disk. Skips series whose file size and mtime match `ingested_series` unless `--force` is passed.
+- `uv run draftroom ddragon [--data-dir PATH] [--db PATH] [--ddragon-dir PATH] [--force]`
+  Fetches Riot Data Dragon `versions.json` and `champion.json` (en_US) into `pipeline/.data/ddragon/`, maps GRID champions via `meta/characters.csv` and draft names, and persists the `champions` table.
 - `uv run draftroom build [--data-dir PATH] [--db PATH]`
-  Computes and stores `fearless_check`, `rules_findings`, and `draft_order_check`, then prints the LCS 2026 Fearless verdict, draft order check, league-year coverage, and Cloud9 Kia 2026 LCS opponent breakdown.
+  Computes and stores stage-1 tables (`fearless_check`, `rules_findings`, `draft_order_check`) plus stage-2 aggregates (`rosters_roles`, `team_champ_stats`, `player_champ_stats`, `flex_stats`, `fearless_shift`, `player_pool_depth`, `first_pick_priority`, `target_bans`, `how_to_win`, `macro_paths`, `macro_path_starts`, `macro_objectives`, `model_games`), then prints findings, role-assignment rate, and row counts.
 - `uv run draftroom train`
   Stub (`not implemented yet`).
-- `uv run draftroom export`
-  Stub (`not implemented yet`).
+- `uv run draftroom export [--data-dir PATH] [--db PATH] [--out-dir PATH] [--demo-series 3000378]`
+  Exports compact aggregate JSON files (plus the single allowlisted demo series `3000378`) to `web/public/data/` and validates them against `docs/data-policy.md`.
 
 ## Tests
 

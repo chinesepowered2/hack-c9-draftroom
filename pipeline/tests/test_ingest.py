@@ -30,9 +30,18 @@ def _build_synthetic_corpus(root: Path) -> Path:
     lol_dir.mkdir(parents=True, exist_ok=True)
     meta_dir.mkdir(parents=True, exist_ok=True)
 
-    draft_envs, state_das = _make_draft_envelopes("g-101", "47351", "47363", start_seq=2)
+    draft_envs, state_das = _make_draft_envelopes(
+        "g-101",
+        "47351",
+        "47363",
+        start_seq=2,
+    )
     envelopes = [
-        _envelope(1, [{"type": "grid-started-feed", "includesFullState": False}], series_id="101"),
+        _envelope(
+            1,
+            [{"type": "grid-started-feed", "includesFullState": False}],
+            series_id="101",
+        ),
         *draft_envs,
         _envelope(
             22,
@@ -59,13 +68,23 @@ def _build_synthetic_corpus(root: Path) -> Path:
                                 "clock": {"currentSeconds": 1800},
                                 "draftActions": state_das,
                                 "teams": [
-                                    {"id": "47351", "side": "blue", "won": True, "players": []},
-                                    {"id": "47363", "side": "red", "won": False, "players": []},
+                                    {
+                                        "id": "47351",
+                                        "side": "blue",
+                                        "won": True,
+                                        "players": [],
+                                    },
+                                    {
+                                        "id": "47363",
+                                        "side": "red",
+                                        "won": False,
+                                        "players": [],
+                                    },
                                 ],
-                            }
+                            },
                         ],
                     },
-                }
+                },
             ],
             series_id="101",
         ),
@@ -75,108 +94,98 @@ def _build_synthetic_corpus(root: Path) -> Path:
     with (lol_dir / "series.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["series_id", "event", "stage", "scheduled_start", "teams", "file"])
-        w.writerow(
-            [
-                "101",
-                "LCS - Split 1 2026",
-                "Regular Season",
-                "2026-02-01T20:00:00Z",
-                "Cloud9 Kia vs Team Liquid",
-                "lol/events_101_grid.jsonl.zst",
-            ]
-        )
+        w.writerow([
+            "101",
+            "LCS - Split 1 2026",
+            "Regular Season",
+            "2026-02-01T20:00:00Z",
+            "Cloud9 Kia vs Team Liquid",
+            "lol/events_101_grid.jsonl.zst",
+        ])
 
     with (meta_dir / "games.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(
-            [
-                "title",
-                "series_id",
-                "game_id",
-                "game_number",
-                "map",
-                "patch",
-                "started_at",
-                "finished",
-                "winner_team_id",
-                "team1_id",
-                "team1_name",
-                "team1_side",
-                "team1_score",
-                "team2_id",
-                "team2_name",
-                "team2_side",
-                "team2_score",
-                "session",
-                "session_valid",
-            ]
-        )
-        w.writerow(
-            [
-                "lol",
-                "101",
-                "g-101",
-                "1",
-                "Summoner's Rift",
-                "16.3",
-                "2026-02-01T20:05:00Z",
-                "True",
-                "47351",
-                "47351",
-                "Cloud9 Kia",
-                "blue",
-                "15",
-                "47363",
-                "Team Liquid",
-                "red",
-                "7",
-                "1",
-                "True",
-            ]
-        )
+        w.writerow([
+            "title",
+            "series_id",
+            "game_id",
+            "game_number",
+            "map",
+            "patch",
+            "started_at",
+            "finished",
+            "winner_team_id",
+            "team1_id",
+            "team1_name",
+            "team1_side",
+            "team1_score",
+            "team2_id",
+            "team2_name",
+            "team2_side",
+            "team2_score",
+            "session",
+            "session_valid",
+        ])
+        w.writerow([
+            "lol",
+            "101",
+            "g-101",
+            "1",
+            "Summoner's Rift",
+            "16.3",
+            "2026-02-01T20:05:00Z",
+            "True",
+            "47351",
+            "47351",
+            "Cloud9 Kia",
+            "blue",
+            "15",
+            "47363",
+            "Team Liquid",
+            "red",
+            "7",
+            "1",
+            "True",
+        ])
 
     with (meta_dir / "rosters.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(
-            [
-                "title",
-                "series_id",
-                "game_id",
-                "game_number",
-                "team_id",
-                "team_name",
-                "side",
-                "player_id",
-                "player_name",
-                "character_id",
-                "character_name",
-                "participation_status",
-                "session",
-            ]
-        )
-        w.writerow(
-            [
-                "lol",
-                "101",
-                "g-101",
-                "1",
-                "47351",
-                "Cloud9 Kia",
-                "blue",
-                "p1",
-                "Blaber",
-                "champ-6",
-                "Champ6",
-                "active",
-                "1",
-            ]
-        )
+        w.writerow([
+            "title",
+            "series_id",
+            "game_id",
+            "game_number",
+            "team_id",
+            "team_name",
+            "side",
+            "player_id",
+            "player_name",
+            "character_id",
+            "character_name",
+            "participation_status",
+            "session",
+        ])
+        w.writerow([
+            "lol",
+            "101",
+            "g-101",
+            "1",
+            "47351",
+            "Cloud9 Kia",
+            "blue",
+            "p1",
+            "Blaber",
+            "champ-6",
+            "Champ6",
+            "active",
+            "1",
+        ])
 
     return root
 
 
 def test_incremental_ingest_skips_unchanged_and_force_reingests(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     data_dir = _build_synthetic_corpus(tmp_path / "grid")
     db_path = tmp_path / "draftroom.duckdb"
@@ -197,7 +206,9 @@ def test_incremental_ingest_skips_unchanged_and_force_reingests(
 
     # Second ingest with unchanged file must do zero parsing work
     def _fail_if_called(*args: Any, **kwargs: Any) -> Any:
-        raise AssertionError("worker should not be called when file size and mtime are unchanged")
+        raise AssertionError(
+            "worker should not be called when file size and mtime are unchanged",
+        )
 
     monkeypatch.setattr(ingest_mod, "_worker_parse_series", _fail_if_called)
     s2 = run_ingest(data_dir=data_dir, db_path=db_path, workers=1, force=False)
@@ -217,8 +228,26 @@ def test_incremental_ingest_skips_unchanged_and_force_reingests(
     con.close()
 
 
-def test_cli_train_and_export_stubs(capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_train_stub_and_export_cli(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
     assert cli_main(["train"]) == 0
     assert "not implemented yet" in capsys.readouterr().out
-    assert cli_main(["export"]) == 0
-    assert "not implemented yet" in capsys.readouterr().out
+
+    db_path = tmp_path / "empty.duckdb"
+    out_dir = tmp_path / "out"
+    assert (
+            cli_main([
+                "export",
+                "--data-dir",
+                str(tmp_path),
+                "--db",
+                str(db_path),
+                "--out-dir",
+                str(out_dir),
+            ])
+            == 0
+    )
+    out = capsys.readouterr().out
+    assert "Export directory:" in out
+    assert (out_dir / "manifest.json").exists()
