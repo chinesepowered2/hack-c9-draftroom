@@ -51,9 +51,9 @@ modeling and evidence discipline, which is an extension of known ideas done rigo
 
 Evidence: judge-first README (pitch, sponsor table, section per tool, Mermaid diagram), Devpost copy,
 methodology with measured numbers, auditable junie-log and air-usage ledgers, a demo script whose
-spoken numbers are verified against the exports, demo video with narrated five-beat story, IDE
-footage, vertical AI-workflow cut, six 1920x1080 screenshots of the deployed site, GitHub release
-hosting the media.
+spoken numbers are verified against the exports, IDE footage, and the shipped vertical AI-workflow
+video (release v1.0.0, ElevenLabs narration, transcription-verified burned captions). The five-beat
+demo narration is already recorded; the video and six 1920x1080 screenshots attach on deployment.
 Why not 9-10 yet: the video and screenshots depend on the owner's deployment; until they are attached
 and the README links resolve, presentation is incomplete. This is the weakest criterion right now,
 so it gets the remaining effort: finalize media, verify captions by transcription, wire the release

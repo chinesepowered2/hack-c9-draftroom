@@ -46,5 +46,10 @@ and where a judge can verify every claim.
 
 ## Vertical workflow video
 
-`ai-workflow.mp4` (45-60s, linked from the GitHub release) walks the loop: prompt with acceptance
-tests, Junie run, conductor diff review, suite run, browser check, push.
+[ai-workflow.mp4](https://github.com/chinesepowered2/hack-c9-draftroom/releases/download/v1.0.0/ai-workflow.mp4)
+(54s, 1080x1920, release v1.0.0) tells the build story: the Qwen Code conductor and Junie builder
+crew, the credit-exhaustion fallback to Fireworks Nexus, the fake-100%-habit bug found in review and
+fixed at the SQL root, and the final gate (162 unit + 31 e2e + 77 pipeline tests, Qodana green).
+Narration is ElevenLabs Jessica; captions are burned in and verified by transcribing the final mp4
+(faster-whisper, 91% word match, all diffs proper-noun spellings). The IDE clip inside it is the
+git-ignored demo/footage capture.

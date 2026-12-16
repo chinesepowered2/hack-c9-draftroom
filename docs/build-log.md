@@ -1,5 +1,17 @@
 # Build log (newest first)
 
+## 2026-12-16 06:55 UTC, final stage pushed (1f2308a, c7f7d46); first media shipped
+
+- Both Qodana runs green on the final pushes. App feature-complete; deployment handoff with the
+  owner (needs-user 5).
+- Vertical ai-workflow.mp4 produced end to end on the VM: 54.6s, 1080x1920, six designed segments
+  (crew, Nexus fallback, denominator bug story, discipline, shipped numbers), IDE footage embedded,
+  ElevenLabs Jessica narration synthesized per segment with character timestamps, burned-in ASS
+  captions from the same alignment. Verified by transcribing the final mp4 (faster-whisper base.en,
+  91% word match; every diff a proper-noun spelling). Hosted on release v1.0.0.
+- All seven demo-beat narration tracks pre-recorded (104s of VO) so the 2:45 product video can be
+  assembled against the deployed site immediately after the URL arrives.
+
 ## 2026-12-16 06:40 UTC, final stage: whole-diff review and hardening
 
 - Three file-scoped Junie reviewers plus a conductor review of the recommendation core covered the
