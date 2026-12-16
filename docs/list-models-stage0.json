@@ -1,0 +1,525 @@
+{
+    "models": [
+        {
+            "id": "gemini-3-flash-preview",
+            "displayName": "Gemini 3 Flash Preview",
+            "efforts": [
+                "low",
+                "medium",
+                "high"
+            ],
+            "defaultEffort": "high",
+            "default": false
+        },
+        {
+            "id": "gemini-3.1-flash-lite",
+            "displayName": "Gemini 3.1 Flash Lite",
+            "efforts": [
+                "minimal",
+                "low",
+                "medium",
+                "high"
+            ],
+            "defaultEffort": "high",
+            "default": false
+        },
+        {
+            "id": "grok-4.5",
+            "displayName": "Grok 4.5",
+            "efforts": [
+                "low",
+                "medium",
+                "high"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "grok-4.6",
+            "displayName": "Grok 4.6",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "grok-4.7",
+            "displayName": "Grok 4.7",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "claude-sonnet-5",
+            "displayName": "Claude Sonnet 5",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "claude-sonnet-5-5",
+            "displayName": "Claude Sonnet 5.5",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "high",
+            "default": false
+        },
+        {
+            "id": "claude-haiku-5-5",
+            "displayName": "Claude Haiku 5.5",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+            ],
+            "defaultEffort": "high",
+            "default": false
+        },
+        {
+            "id": "claude-sonnet-4-6",
+            "displayName": "Claude Sonnet 4.6",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "claude-opus-4-6",
+            "displayName": "Claude Opus 4.6",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "claude-opus-4-7",
+            "displayName": "Claude Opus 4.7",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "claude-opus-4-8",
+            "displayName": "Claude Opus 4.8",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "claude-opus-5",
+            "displayName": "Claude Opus 5",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "claude-opus-5-5",
+            "displayName": "Claude Opus 5.5",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "medium",
+            "default": false
+        },
+        {
+            "id": "claude-fable-5",
+            "displayName": "Claude Fable 5",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "claude-fable-5-1",
+            "displayName": "Claude Fable 5.1",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "claude-fable-5-2",
+            "displayName": "Claude Fable 5.2",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-5.3-codex",
+            "displayName": "GPT-5.3 codex",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-5.4",
+            "displayName": "GPT-5.4",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-5.5",
+            "displayName": "GPT-5.5",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-5.6-sol",
+            "displayName": "GPT-5.6 Sol",
+            "efforts": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-6-astra",
+            "displayName": "GPT-6 Astra",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-6.2-astra",
+            "displayName": "GPT-6.2 Astra",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-6.3-astra",
+            "displayName": "GPT-6.3 Astra",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-5.6-terra",
+            "displayName": "GPT-5.6 Terra",
+            "efforts": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-5.6-luna",
+            "displayName": "GPT-5.6 Luna",
+            "efforts": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-6-sol",
+            "displayName": "GPT-6 Sol",
+            "efforts": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-6.1-sol",
+            "displayName": "GPT-6.1 Sol",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-6.2-sol",
+            "displayName": "GPT-6.2 Sol",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-6.1-terra",
+            "displayName": "GPT-6.1 Terra",
+            "efforts": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": true
+        },
+        {
+            "id": "gpt-6-luna",
+            "displayName": "GPT-6 Luna",
+            "efforts": [
+                "none",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gpt-5.2-2025-12-11",
+            "displayName": "GPT-5.2",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gemini-3.1-pro-preview",
+            "displayName": "Gemini 3.1 Pro Preview",
+            "efforts": [
+                "low",
+                "medium",
+                "high"
+            ],
+            "defaultEffort": "high",
+            "default": false
+        },
+        {
+            "id": "grok-4.3",
+            "displayName": "Grok 4.3",
+            "efforts": [
+                "low",
+                "medium",
+                "high"
+            ],
+            "defaultEffort": "low",
+            "default": false
+        },
+        {
+            "id": "gemini-3.7-flash",
+            "displayName": "Gemini 3.7 Flash",
+            "efforts": [
+                "low",
+                "medium",
+                "high"
+            ],
+            "defaultEffort": "medium",
+            "default": false
+        },
+        {
+            "id": "gemini-3.8-flash",
+            "displayName": "Gemini 3.8 Flash",
+            "efforts": [
+                "low",
+                "medium",
+                "high"
+            ],
+            "defaultEffort": "medium",
+            "default": false
+        },
+        {
+            "id": "gemini-4-argon",
+            "displayName": "Gemini 4 Argon",
+            "efforts": [
+                "low",
+                "medium",
+                "high"
+            ],
+            "defaultEffort": "medium",
+            "default": false
+        },
+        {
+            "id": "gemini-4-carbon",
+            "displayName": "Gemini 4 Carbon",
+            "efforts": [
+                "low",
+                "medium",
+                "high"
+            ],
+            "defaultEffort": "medium",
+            "default": false
+        },
+        {
+            "id": "gemini-4-hydrogen",
+            "displayName": "Gemini 4 Hydrogen",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+            ],
+            "defaultEffort": "medium",
+            "default": false
+        },
+        {
+            "id": "gemini-4-neon",
+            "displayName": "Gemini 4 Neon",
+            "efforts": [
+                "low",
+                "medium",
+                "high",
+                "xhigh"
+            ],
+            "defaultEffort": "medium",
+            "default": false
+        },
+        {
+            "id": "gemini-3.5-flash-lite",
+            "displayName": "Gemini 3.5 Flash Lite",
+            "efforts": [
+                "minimal",
+                "low",
+                "medium",
+                "high"
+            ],
+            "defaultEffort": "high",
+            "default": false
+        },
+        {
+            "id": "junie-lite",
+            "displayName": "Junie Lite",
+            "efforts": [
+                "high"
+            ],
+            "defaultEffort": "high",
+            "default": false
+        }
+    ],
+    "default": "gpt-6.1-terra",
+    "defaultEffort": "low"
+}

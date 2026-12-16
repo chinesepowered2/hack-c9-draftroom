@@ -1,0 +1,8 @@
+{
+  "id": "auto",
+  "displayName": "Fireworks Nexus Auto",
+  "providerName": "Fireworks",
+  "baseUrl": "https://api.fireworks.ai/inference/v1/chat/completions",
+  "apiType": "OpenAICompletion",
+  "apiKey": "${FIREWORKS_API_KEY}"
+}

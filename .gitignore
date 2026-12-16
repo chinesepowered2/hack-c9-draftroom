@@ -20,6 +20,7 @@ stl-hackathon-2026-grid-starter/
 *.zst
 *.jsonl
 # Decompressed copies or extracts built from the data
+pipeline/.data/
 *.parquet
 *.sqlite
 *.duckdb

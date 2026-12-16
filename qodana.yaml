@@ -1,0 +1,14 @@
+version: "1.0"
+linter: jetbrains/qodana-python-community:2025.2
+profile:
+  name: qodana.recommended
+include:
+  - name: CheckDependencyLicenses
+exclude:
+  - name: All
+    paths:
+      - web
+      - docs
+      - demo
+      - pipeline/.data
+      - pipeline/tests
