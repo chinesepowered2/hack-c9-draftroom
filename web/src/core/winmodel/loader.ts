@@ -617,6 +617,9 @@ export function buildDatasetsFromDraftRoomData(
     // Pick the highest-games player per (teamId, role) for active 5-man rosters
     const byTeamRole = new Map<string, Map<CanonicalRole, { playerId: string; games: number }>>();
     for (const player of data.players) {
+        if (player.primaryRole === 'unassigned') {
+            continue;
+        }
         const canonical = roleToCanonical(player.primaryRole);
         let roleMap = byTeamRole.get(player.teamId);
         if (roleMap === undefined) {

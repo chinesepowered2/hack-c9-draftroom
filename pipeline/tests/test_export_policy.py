@@ -143,6 +143,214 @@ def test_policy_rejects_demo_series_over_5_games(tmp_path: Path) -> None:
         validate_export_directory(tmp_path)
 
 
+def _demo_action(seq: int) -> dict[str, object]:
+    return {
+        "championId": str(seq + 1),
+        "championName": f"Champion{seq}",
+        "kind": "ban" if seq < 6 else "pick",
+        "seq": seq,
+        "side": "blue" if seq % 2 == 0 else "red",
+    }
+
+
+def _valid_demo_payload() -> dict[str, object]:
+    return {
+        "seriesId": "3000378",
+        "games": [
+            {
+                "gameNumber": 1,
+                "firstSelectionSide": "blue",
+                "actions": [_demo_action(seq) for seq in range(20)],
+            },
+        ],
+    }
+
+
+def _valid_macro_payload() -> dict[str, object]:
+    return {
+        "gridSize": 24,
+        "entries": [{"cells": [[0, 0, 1], [23, 23, 2]]}],
+    }
+
+
+def _write_json(tmp_path: Path, filename: str, payload: object) -> None:
+    (tmp_path / filename).write_text(json.dumps(payload), encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("filename", "columns_key", "rows_key"),
+    [
+        ("team_champ.json", "columns", "rows"),
+        ("player_champ.json", "columns", "rows"),
+        ("fearless_shift.json", "teamShiftColumns", "teamShifts"),
+    ],
+)
+@pytest.mark.parametrize("row", [["a", 1], ["a", 1, "extra", "more"]])
+def test_policy_rejects_ragged_columnar_rows(
+    tmp_path: Path,
+    filename: str,
+    columns_key: str,
+    rows_key: str,
+    row: list[object],
+) -> None:
+    _write_json(
+        tmp_path,
+        filename,
+        {columns_key: ["a", "b", "c"], rows_key: [row]},
+    )
+    with pytest.raises(ExportPolicyError, match="expected 3"):
+        validate_export_directory(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "cells",
+    [
+        [[0, 0]],
+        [[0, 0, 1, 2]],
+        [[0.5, 0, 1]],
+        [[0, 0, "1"]],
+        [[-1, 0, 1]],
+        [[0, 24, 1]],
+        [[0, -1, 1]],
+        [[0, 0, 0]],
+    ],
+)
+def test_policy_rejects_invalid_macro_cells(
+    tmp_path: Path,
+    cells: list[list[object]],
+) -> None:
+    payload = _valid_macro_payload()
+    payload["entries"] = [{"cells": cells}]
+    _write_json(tmp_path, "macro_paths.json", payload)
+    with pytest.raises(ExportPolicyError, match="macro_paths.json"):
+        validate_export_directory(tmp_path)
+
+
+def test_policy_accepts_valid_macro_and_demo_payloads(tmp_path: Path) -> None:
+    _write_json(tmp_path, "macro_paths.json", _valid_macro_payload())
+    _write_json(tmp_path, "demo_series.json", _valid_demo_payload())
+    sizes = validate_export_directory(tmp_path)
+    assert set(sizes) == {"macro_paths.json", "demo_series.json"}
+
+
+def test_policy_rejects_demo_series_wrong_id(tmp_path: Path) -> None:
+    payload = _valid_demo_payload()
+    payload["seriesId"] = "1234567"
+    _write_json(tmp_path, "demo_series.json", payload)
+    with pytest.raises(ExportPolicyError, match="seriesId"):
+        validate_export_directory(tmp_path)
+
+
+def test_policy_rejects_demo_series_actions_not_20(tmp_path: Path) -> None:
+    payload = _valid_demo_payload()
+    games = payload["games"]
+    assert isinstance(games, list)
+    game = games[0]
+    assert isinstance(game, dict)
+    actions = game["actions"]
+    assert isinstance(actions, list)
+    game["actions"] = actions[:19]
+    _write_json(tmp_path, "demo_series.json", payload)
+    with pytest.raises(ExportPolicyError, match="exactly 20 actions"):
+        validate_export_directory(tmp_path)
+
+
+def test_policy_rejects_demo_series_action_extra_key(tmp_path: Path) -> None:
+    payload = _valid_demo_payload()
+    games = payload["games"]
+    assert isinstance(games, list)
+    game = games[0]
+    assert isinstance(game, dict)
+    actions = game["actions"]
+    assert isinstance(actions, list)
+    action = actions[0]
+    assert isinstance(action, dict)
+    action["extra"] = 1
+    _write_json(tmp_path, "demo_series.json", payload)
+    with pytest.raises(ExportPolicyError, match="keys must be exactly"):
+        validate_export_directory(tmp_path)
+
+
+def test_policy_rejects_demo_series_action_missing_key(tmp_path: Path) -> None:
+    payload = _valid_demo_payload()
+    games = payload["games"]
+    assert isinstance(games, list)
+    game = games[0]
+    assert isinstance(game, dict)
+    actions = game["actions"]
+    assert isinstance(actions, list)
+    action = actions[0]
+    assert isinstance(action, dict)
+    del action["championName"]
+    _write_json(tmp_path, "demo_series.json", payload)
+    with pytest.raises(ExportPolicyError, match="keys must be exactly"):
+        validate_export_directory(tmp_path)
+
+
+def test_policy_rejects_demo_series_seq_not_ascending(tmp_path: Path) -> None:
+    payload = _valid_demo_payload()
+    games = payload["games"]
+    assert isinstance(games, list)
+    game = games[0]
+    assert isinstance(game, dict)
+    actions = game["actions"]
+    assert isinstance(actions, list)
+    action = actions[5]
+    assert isinstance(action, dict)
+    action["seq"] = 6
+    _write_json(tmp_path, "demo_series.json", payload)
+    with pytest.raises(ExportPolicyError, match="seq must ascend"):
+        validate_export_directory(tmp_path)
+
+
+def test_policy_rejects_demo_series_invalid_kind(tmp_path: Path) -> None:
+    payload = _valid_demo_payload()
+    games = payload["games"]
+    assert isinstance(games, list)
+    game = games[0]
+    assert isinstance(game, dict)
+    actions = game["actions"]
+    assert isinstance(actions, list)
+    action = actions[0]
+    assert isinstance(action, dict)
+    action["kind"] = "dance"
+    _write_json(tmp_path, "demo_series.json", payload)
+    with pytest.raises(ExportPolicyError, match="kind must be"):
+        validate_export_directory(tmp_path)
+
+
+def test_policy_rejects_demo_series_invalid_side(tmp_path: Path) -> None:
+    payload = _valid_demo_payload()
+    games = payload["games"]
+    assert isinstance(games, list)
+    game = games[0]
+    assert isinstance(game, dict)
+    actions = game["actions"]
+    assert isinstance(actions, list)
+    action = actions[0]
+    assert isinstance(action, dict)
+    action["side"] = "green"
+    _write_json(tmp_path, "demo_series.json", payload)
+    with pytest.raises(ExportPolicyError, match="side must be"):
+        validate_export_directory(tmp_path)
+
+
+def test_policy_rejects_demo_series_invalid_first_selection(tmp_path: Path) -> None:
+    payload = _valid_demo_payload()
+    games = payload["games"]
+    assert isinstance(games, list)
+    game = games[0]
+    assert isinstance(game, dict)
+    game["firstSelectionSide"] = "green"
+    _write_json(tmp_path, "demo_series.json", payload)
+    with pytest.raises(ExportPolicyError, match="firstSelectionSide"):
+        validate_export_directory(tmp_path)
+
+
+def test_banned_keys_include_extended_set() -> None:
+    assert {"positions", "timestamp", "x", "y"}.issubset(BANNED_EXPORT_KEYS)
+
+
 def test_allowlist_only_json_files() -> None:
     assert all(name.endswith(".json") for name in EXPORT_ALLOWLIST)
 

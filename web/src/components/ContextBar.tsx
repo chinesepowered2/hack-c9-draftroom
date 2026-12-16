@@ -1,4 +1,3 @@
-import type {KeyboardEvent} from 'react';
 import {OUR_TEAM_ID, OUR_TEAM_NAME} from '../core/data.ts';
 import {NAV_ITEMS} from '../core/navigation.ts';
 import type {AppView} from '../core/navigation.ts';
@@ -32,21 +31,6 @@ export function ContextBar({activeView, onSelectView}: ContextBarProps) {
     const setVariant = useDraftStore((s) => s.setVariant);
 
     const opponents = data.teams.filter((team) => team.id !== OUR_TEAM_ID);
-
-    function handleTabKeyDown(event: KeyboardEvent<HTMLAnchorElement>, index: number): void {
-        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
-            return;
-        }
-        event.preventDefault();
-        const delta = event.key === 'ArrowRight' ? 1 : -1;
-        const nextIdx = (index + delta + NAV_ITEMS.length) % NAV_ITEMS.length;
-        const target = NAV_ITEMS[nextIdx];
-        if (target !== undefined) {
-            onSelectView(target.id);
-            const el = document.getElementById(`nav-tab-${target.id}`);
-            el?.focus();
-        }
-    }
 
     return (
         <header className={styles['header']}>
@@ -169,24 +153,19 @@ export function ContextBar({activeView, onSelectView}: ContextBarProps) {
             </div>
 
             <nav className={styles['nav']} aria-label="Primary views">
-                <div className={styles['tabList']} role="tablist">
-                    {NAV_ITEMS.map((item, idx) => {
+                <div className={styles['tabList']}>
+                    {NAV_ITEMS.map((item) => {
                         const isActive = item.id === activeView;
                         return (
                             <a
                                 key={item.id}
                                 id={`nav-tab-${item.id}`}
                                 href={item.hash}
-                                role="tab"
-                                aria-selected={isActive}
-                                tabIndex={isActive ? 0 : -1}
+                                aria-current={isActive ? 'page' : undefined}
                                 className={`${styles['tab']} ${isActive ? styles['tabActive'] : ''}`}
                                 onClick={(event) => {
                                     event.preventDefault();
                                     onSelectView(item.id);
-                                }}
-                                onKeyDown={(event) => {
-                                    handleTabKeyDown(event, idx);
                                 }}
                             >
                                 {item.label}

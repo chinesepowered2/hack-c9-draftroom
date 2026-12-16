@@ -147,10 +147,19 @@
   max-height: 520px;
   overflow-y: auto;
   padding: 2px;
+  margin: 0;
+  list-style: none;
+}
+
+.gridItem {
+  display: flex;
+  min-width: 0;
 }
 
 .tile {
   position: relative;
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -164,7 +173,7 @@
   transition: border-color 100ms ease, background 100ms ease, transform 100ms ease;
 }
 
-.tile:hover:not(:disabled) {
+.tile:hover:not([aria-disabled='true']) {
   background: var(--bg-hover);
   border-color: var(--c9-blue);
 }
@@ -230,7 +239,6 @@
 }
 
 .emptyState {
-  grid-column: 1 / -1;
   padding: 24px;
   text-align: center;
   color: var(--text-muted);

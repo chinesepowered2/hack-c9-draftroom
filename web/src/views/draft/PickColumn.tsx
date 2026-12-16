@@ -3,7 +3,6 @@ import {SideBadge} from '../../components/SideBadge.tsx';
 import type {ChampionRecord} from '../../core/data.ts';
 import {
     ROLE_LABELS,
-    ROLE_ORDER,
     currentGame,
     currentStep,
     draftOrderFor,
@@ -46,9 +45,7 @@ export function PickColumn({
             </div>
 
             <ol className={styles['rows']}>
-                {pickSteps.map((step, idx) => {
-                    const roleKey = ROLE_ORDER[idx];
-                    const roleLabel = roleKey !== undefined ? ROLE_LABELS[roleKey] : `P${step.slot}`;
+                {pickSteps.map((step) => {
                     const action = game.actions[step.index];
                     const champ = action !== undefined ? championMap.get(action.championId) : undefined;
                     const primaryRole =
@@ -72,8 +69,16 @@ export function PickColumn({
                             data-active={isActive ? 'true' : 'false'}
                         >
                             <div className={styles['roleBadge']}>
-                                <span className={styles['roleText']}>{roleLabel}</span>
-                                <span className={styles['slotCode']}>{slotCode}</span>
+                                {action !== undefined ? (
+                                    <>
+                                        <span className={styles['roleText']}>
+                                            {primaryRole !== undefined ? ROLE_LABELS[primaryRole] : '?'}
+                                        </span>
+                                        <span className={styles['slotCode']}>{slotCode}</span>
+                                    </>
+                                ) : (
+                                    <span className={styles['roleText']}>{slotCode}</span>
+                                )}
                             </div>
 
                             {action !== undefined ? (

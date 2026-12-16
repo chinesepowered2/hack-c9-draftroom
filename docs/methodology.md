@@ -71,8 +71,37 @@ hand-written.
 
 ## 5. Win probability model
 
-(to be completed after the training milestone: features, time-based holdout, calibration, metrics,
-uncertainty band, browser parity test)
+**Design.** A 27-feature L2 logistic ensemble trained in Python, run identically in the browser.
+Features: pre-game time-decayed Elo difference (start 1500, K=24 per game, 180-day half-life, ratings
+stored BEFORE each game so nothing leaks), first-selection side, shrunk champion strength difference
+(k=20 toward 0.5, patch window with season fallback under 30 games), recency-weighted player comfort
+(k=8, 120-day half-life), Data Dragon composition tags (tank/fighter/mage/marksman/assassin/support
+counts, AP/AD proxy, engage presence), role-vs-role matchup edge (k=10, kept at n >= 3), and Fearless
+context (game number, remaining top-8 comfort counts per team after lockouts). Training rows are every
+pick prefix (1..10 picks) of each valid game; target is blue win.
+
+**Evaluation (time split, no shuffle).** Train: 1,358 games, 2025-01-15..2026-02-16 (inner C-selection
+slice: last 204 of those). Holdout: the newest 339 games, 2026-02-17..2026-10-13, never seen in training
+or calibration. C chosen by inner log loss from {0.03, 0.1, 0.3, 1.0} -> 0.03. B=24 bootstrap members,
+each Platt-calibrated on the inner slice; the UI point is the members' median, the band is p10..p90.
+
+| Holdout (n=339) | Accuracy | Log loss | Brier | ECE | Cal. slope | Mean band width |
+|---|---:|---:|---:|---:|---:|---:|
+| Full draft, ensemble | 0.681 | 0.6224 | 0.2150 | 0.062 | 1.148 | 0.137 |
+| 5-pick prefix | 0.649 | 0.6345 | 0.2210 | 0.088 | 1.120 | 0.132 |
+| Elo-only baseline | 0.693 | 0.6271 | 0.2165 | 0.083 | 0.981 | n/a |
+
+**Honest read.** On 1,697 pro games, team strength dominates: the Elo-only baseline is a strong model.
+Draft features improve log loss (0.6271 -> 0.6224) and Brier slightly while giving up a little accuracy;
+early-draft probabilities are rightly uncertain. The app therefore always shows the p10..p90 band next
+to the point, and the delta chip reports the change caused by each action, not spurious precision.
+Sanity gates on every train run: full-draft holdout log loss < 0.68, calibration slope in [0.7, 1.3],
+no NaNs. `pipeline/.data/train-report.json` holds the full report; training is seeded and reproducible
+(the conductor re-ran it and got identical metrics).
+
+**Browser parity.** `web/src/core/winmodel/` rebuilds the exact feature vector (same order, same
+shrinkage, no rounding until the final sigmoid); a 12-case fixture of real-derived feature vectors pins
+Python vs TypeScript agreement to 1e-6, and inference for all 24 members runs in under 2ms.
 
 ## 6. Macro context extraction
 

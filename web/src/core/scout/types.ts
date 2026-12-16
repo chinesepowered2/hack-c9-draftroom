@@ -1,4 +1,4 @@
-import type { ConfidenceInterval, GameNoBucket } from '../data.ts';
+import type { ConfidenceInterval, DataRole, GameNoBucket } from '../data.ts';
 import type { FearlessVariant, Role, Side } from '../rules';
 
 export type SideFilter = 'all' | Side;
@@ -177,7 +177,7 @@ export interface PlayerChampionPoolRow {
 export interface PlayerPoolGroup {
   readonly playerId: string;
   readonly name: string;
-  readonly role: Role;
+  readonly role: DataRole;
   readonly isStarter: boolean;
   readonly games: number;
   readonly n: number;
@@ -197,7 +197,7 @@ export interface PlayerPoolsViewModel {
   readonly players: readonly PlayerPoolGroup[];
   readonly starters: readonly PlayerPoolGroup[];
   readonly roleGroups: readonly {
-    readonly role: Role;
+    readonly role: DataRole;
     readonly players: readonly PlayerPoolGroup[];
   }[];
   readonly scopeNote: string;

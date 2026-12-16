@@ -138,6 +138,31 @@
   white-space: nowrap;
 }
 
+.sampleLine {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.sampleDivider {
+  opacity: 0.6;
+}
+
+.lowSampleBadge {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 1px 4px;
+  white-space: nowrap;
+}
+
 .champsLine {
   font-size: 11px;
   color: var(--text-muted);

@@ -321,7 +321,9 @@ export function PlayerPoolsSection({ model, ddVersion }: PlayerPoolsSectionProps
                                           name={row.champion.name}
                                           ddKey={row.champion.ddKey}
                                           ddVersion={ddVersion}
-                                          primaryRole={player.role}
+                                          {...(player.role === 'unassigned'
+                                            ? {}
+                                            : {primaryRole: player.role})}
                                           size="sm"
                                         />
                                         <span className={styles['champName']}>

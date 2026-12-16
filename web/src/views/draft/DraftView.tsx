@@ -14,6 +14,24 @@ import {SeriesStrip} from './SeriesStrip.tsx';
 import {useWinModelBarState} from './winModelBridge.ts';
 import styles from './DraftView.module.css';
 
+function isEditableElement(element: Element | null): boolean {
+    if (
+        element instanceof HTMLInputElement ||
+        element instanceof HTMLSelectElement ||
+        element instanceof HTMLTextAreaElement
+    ) {
+        return true;
+    }
+    return element instanceof HTMLElement && element.isContentEditable;
+}
+
+function isFormControlFocused(eventTarget: EventTarget | null): boolean {
+    if (eventTarget instanceof Element && isEditableElement(eventTarget)) {
+        return true;
+    }
+    return isEditableElement(document.activeElement);
+}
+
 export function DraftView() {
     const data = useDraftStore((s) => s.data);
     const series = useDraftStore((s) => s.series);
@@ -43,13 +61,13 @@ export function DraftView() {
             }
             const key = event.key.toLowerCase();
             if (key === 'z' && !event.shiftKey) {
-                if (event.target instanceof HTMLInputElement && event.target.value !== '') {
+                if (isFormControlFocused(event.target)) {
                     return;
                 }
                 event.preventDefault();
                 undoAction();
             } else if ((key === 'z' && event.shiftKey) || key === 'y') {
-                if (event.target instanceof HTMLInputElement && event.target.value !== '') {
+                if (isFormControlFocused(event.target)) {
                     return;
                 }
                 event.preventDefault();
@@ -215,6 +233,7 @@ export function DraftView() {
                         players={redPlayers}
                         championMap={championMap}
                         minComfort={minComfort}
+                        onChangeMinComfort={setMinComfort}
                     />
                 </div>
             </div>

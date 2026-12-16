@@ -4,6 +4,37 @@ Every headless Junie run is logged here: date, task, model, session, files chang
 Prompt texts and per-prompt token and cost logs live in `~/.junie/logs/log-prompt-*.log` on the VM;
 run JSON (sessionId, result, changes, llmUsage) is captured per run in `~/.capy/work/runs/`.
 
+## 2026-12-16 04:21 UTC - R2a on Nexus, chunked (probe + a2..a6) - PASS
+
+- Nexus behavior finding: large multi-fix tasks loop on exploration (attempt 2 burned 400 steps / 746
+  auto calls with zero edits); tightly-scoped surgical prompts execute cleanly in 1-3 minutes each.
+  All remaining work is chunked accordingly, each run reviewed by the conductor.
+- Model: custom:nexus (Fireworks Nexus Auto, zero retention, JUNIE_API_KEY unset). Junie reports model
+  "auto" with $0 cost (Fireworks-billed, not JetBrains credits). Sessions in ~/.capy/work/runs/*.json.
+- probe (session-261216-040729-1jhi): how_to_win disjoint cohorts + null-winner skip + honest renames
+  (g2Open*, overallG1*). Conductor verified the diff line by line. pytest 40.
+- a2: prune merge games/rwGames + conservation test; stale demo delete; decay null-date 0.25; manifest
+  'unknown' coerced to global with rulesFindings note. a3: deep policy validators (columnar widths,
+  cell bounds, demo 20-action key allowlist, extended key blacklist) + negative tests. a4: target bans
+  single attribution, prior-games-only comfort (>= 3 games), own-game phase-1 status; target_bans rows
+  2,314 -> 748. a5: role fallback one-to-one + corridor split; pass-2 swap only on tag ties; spatial
+  tie-breaks. a6: game-wide first objective only, null averages, rule-consistent synthetic fixtures.
+- Conductor verification: pytest 77/77 (was 39), full build + train + export rerun green, gates passed.
+  Retrained metrics essentially unchanged: full draft LogLoss 0.62242 (was 0.62250), slope 1.1483;
+  methodology table refreshed. Export total 6,906,208 bytes (6.59 MB). LYON how-to-win eyeball: Xin Zhao
+  G1 42% (8/19), G2 after pick 6/8 vs unavail 8/13 vs open 4/9; cohorts sum correctly per game.
+- All 23 review findings are now addressed except the web half (b1..b4 running).
+
+## 2026-12-16 03:45 UTC - R2a attempt 1 on Neon - BLOCKED (credits exhausted)
+
+- Session `session-261216-033738-llot`. Junie explored the cited files (18 Neon calls, 190,601 in /
+  39,945 out, $1.4090 + $0.012 helpers) and then failed: "Insufficient account balance. All tokens in
+  your account have been spent." No file edits were made (verified: working tree clean except conductor
+  docs). Cumulative JetBrains spend ~$28.5.
+- Per the owner's standing instruction (Nexus fallback when JetBrains credits run out), R2a was resumed
+  on `custom:nexus` (Fireworks, zero retention, JUNIE_API_KEY unset) with `--session-id ... --resume`.
+  Nexus run logged separately when it lands. needs-user item 0 records the top-up option.
+
 ## 2026-12-16 03:34 UTC - T4: win probability model - PASS (verify at wave end)
 
 - Model: gemini-4-neon, effort high. Session `session-261216-030936-1sek`. $4.4199 Neon

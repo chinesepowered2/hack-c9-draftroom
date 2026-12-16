@@ -5,6 +5,8 @@ export type DataSource = 'live' | 'fixture';
 
 export type PipelineRole = 'top' | 'jungle' | 'mid' | 'bot' | 'support';
 
+export type DataRole = Role | 'unassigned';
+
 export type GameNoBucket = '1' | '2' | '3+';
 
 export type FirstPickActionKind = 'first_pick' | 'first_ban';
@@ -24,7 +26,7 @@ export const PIPELINE_ROLE_MAP: Readonly<Record<PipelineRole, Role>> = {
     support: 'sup',
 };
 
-export function mapPipelineRole(raw: unknown): Role | null {
+export function mapPipelineRole(raw: unknown): DataRole | null {
     switch (raw) {
         case 'top':
             return PIPELINE_ROLE_MAP.top;
@@ -36,6 +38,8 @@ export function mapPipelineRole(raw: unknown): Role | null {
             return PIPELINE_ROLE_MAP.bot;
         case 'support':
             return PIPELINE_ROLE_MAP.support;
+        case 'unassigned':
+            return 'unassigned';
         default:
             return null;
     }
@@ -107,7 +111,7 @@ export interface PlayerRecord {
     readonly id: string;
     readonly name: string;
     readonly teamId: string;
-    readonly primaryRole: Role;
+    readonly primaryRole: DataRole;
     readonly games: number;
     readonly wins: number;
 }
@@ -200,7 +204,7 @@ export const PLAYER_CHAMP_COLUMNS: readonly string[] = [
 
 export type PlayerChampRowTuple = readonly [
     playerId: string,
-    primaryRole: Role,
+    primaryRole: DataRole,
     championId: string,
     patch: string,
     patchWindow: string,
@@ -212,7 +216,7 @@ export type PlayerChampRowTuple = readonly [
 
 export interface PlayerChampRowView {
     readonly playerId: string;
-    readonly primaryRole: Role;
+    readonly primaryRole: DataRole;
     readonly championId: string;
     readonly patch: string;
     readonly patchWindow: string;
@@ -310,7 +314,7 @@ export interface PlayerPoolDepthRecord {
     readonly playerId: string;
     readonly name: string;
     readonly teamId: string;
-    readonly primaryRole: Role;
+    readonly primaryRole: DataRole;
     readonly totalGames: number;
     readonly uniqueChamps: number;
     readonly champsG1: number;
@@ -363,18 +367,18 @@ export interface HowToWinRow {
     readonly g2AfterG1PickN: number;
     readonly g2AfterG1PickWr: number;
     readonly g2AfterG1PickCi: ConfidenceInterval;
-    readonly g2NotPickedG1Wins: number;
-    readonly g2NotPickedG1N: number;
-    readonly g2NotPickedG1Wr: number;
-    readonly g2NotPickedG1Ci: ConfidenceInterval;
+    readonly g2OpenWins: number;
+    readonly g2OpenN: number;
+    readonly g2OpenWr: number;
+    readonly g2OpenCi: ConfidenceInterval;
     readonly g2UnavailWins: number;
     readonly g2UnavailN: number;
     readonly g2UnavailWr: number;
     readonly g2UnavailCi: ConfidenceInterval;
-    readonly oppG1Picks: number;
-    readonly oppG1Games: number;
-    readonly oppG1PickRate: number;
-    readonly oppG1Ci: ConfidenceInterval;
+    readonly overallG1Picks: number;
+    readonly overallG1Games: number;
+    readonly overallG1PickRate: number;
+    readonly overallG1Ci: ConfidenceInterval;
 }
 
 export type MacroGridCellTuple = readonly [gx: number, gy: number, count: number];
@@ -416,7 +420,7 @@ export interface MacroObjectiveTeamRecord {
     readonly firstTowerN: number;
     readonly firstTowerGames: number;
     readonly firstTowerRate: number;
-    readonly avgFirstTowerT: number;
+    readonly avgFirstTowerT: number | null;
     readonly laneSwapN: number;
     readonly laneSwapGames: number;
     readonly laneSwapRate: number;
@@ -512,6 +516,7 @@ export interface DatasetParseResult<T> {
 export interface ValueParseResult<T> {
     readonly value: T | null;
     readonly error: string | null;
+    readonly note?: string | null;
 }
 
 const TEAM_CHAMP_GETTERS: {
@@ -1281,6 +1286,25 @@ interface PlayerAggregateMeta {
     champs: Map<string, { games: number; rwGames: number }>;
 }
 
+function patchWindowRank(patchWindow: string): readonly [number, number] {
+    const match = /^(\d{4})-S(\d+)$/i.exec(patchWindow);
+    if (match === null) {
+        return [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
+    }
+    const year = Number(match[1]);
+    const split = Number(match[2]);
+    if (!Number.isFinite(year) || !Number.isFinite(split)) {
+        return [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
+    }
+    return [year, split];
+}
+
+function comparePatchWindows(a: string, b: string): number {
+    const [aYear, aSplit] = patchWindowRank(a);
+    const [bYear, bSplit] = patchWindowRank(b);
+    return aYear - bYear || aSplit - bSplit;
+}
+
 export function getTeamPlayersComfort(
     data: DraftRoomData,
     teamId: string,
@@ -1314,7 +1338,7 @@ export function getTeamPlayersComfort(
             };
             metaByPlayer.set(playerId, meta);
         }
-        if (patchWindow > meta.maxPatchWindow) {
+        if (comparePatchWindows(patchWindow, meta.maxPatchWindow) > 0) {
             meta.maxPatchWindow = patchWindow;
         }
         meta.totalRwGames += rwGames;
@@ -1332,6 +1356,9 @@ export function getTeamPlayersComfort(
 
     const starterByRole = new Map<Role, { player: PlayerRecord; meta: PlayerAggregateMeta }>();
     for (const player of teamPlayers) {
+        if (player.primaryRole === 'unassigned') {
+            continue;
+        }
         const meta = metaByPlayer.get(player.id) ?? {
             maxPatchWindow: '',
             totalRwGames: 0,
@@ -1342,7 +1369,7 @@ export function getTeamPlayersComfort(
             starterByRole.set(player.primaryRole, {player, meta});
             continue;
         }
-        const isNewerWindow = meta.maxPatchWindow > existing.meta.maxPatchWindow;
+        const isNewerWindow = comparePatchWindows(meta.maxPatchWindow, existing.meta.maxPatchWindow) > 0;
         const isSameWindow = meta.maxPatchWindow === existing.meta.maxPatchWindow;
         const hasMoreRw = isSameWindow && meta.totalRwGames > existing.meta.totalRwGames;
         const isSameRw = isSameWindow && meta.totalRwGames === existing.meta.totalRwGames;
@@ -1371,9 +1398,11 @@ export function getTeamPlayersComfort(
         result.push({
             playerId: chosen.player.id,
             name: chosen.player.name,
-            role: chosen.player.primaryRole,
+            role,
             champions,
             side,
+            games: chosen.player.games,
+            patchWindow: chosen.meta.maxPatchWindow,
         });
     }
 
@@ -1595,7 +1624,14 @@ export function parseManifest(raw: unknown): ValueParseResult<DataManifest> {
     const fearlessFindingsRaw = raw['fearlessFindings'];
     const fileSizes = parseNumberRecord(raw['fileSizes']);
     const generatedAt = raw['generatedAt'];
-    const lcs2026FearlessVariant = raw['lcs2026FearlessVariant'];
+    const rawLcs2026FearlessVariant = raw['lcs2026FearlessVariant'];
+    const hasValidVariant = isVariant(rawLcs2026FearlessVariant);
+    const lcs2026FearlessVariant: FearlessVariant = hasValidVariant
+        ? rawLcs2026FearlessVariant
+        : 'global';
+    const variantNote = hasValidVariant
+        ? null
+        : `Invalid lcs2026FearlessVariant (${String(rawLcs2026FearlessVariant)}); defaulted to global`;
     const patchWindowsRaw = raw['patchWindows'];
     const pruned = raw['pruned'];
     const prunedRows = raw['prunedRows'];
@@ -1608,7 +1644,6 @@ export function parseManifest(raw: unknown): ValueParseResult<DataManifest> {
         !Array.isArray(fearlessFindingsRaw) ||
         fileSizes === null ||
         typeof generatedAt !== 'string' ||
-        !isVariant(lcs2026FearlessVariant) ||
         !Array.isArray(patchWindowsRaw) ||
         typeof pruned !== 'boolean' ||
         !isFiniteNumber(prunedRows) ||
@@ -1684,6 +1719,7 @@ export function parseManifest(raw: unknown): ValueParseResult<DataManifest> {
             rulesFindings,
         },
         error: null,
+        note: variantNote,
     };
 }
 
@@ -2007,6 +2043,7 @@ function parseFlexRoleEntry(raw: unknown): FlexRoleEntry | null {
     const share = raw['share'];
     if (
         role === null ||
+        role === 'unassigned' ||
         !isFiniteNumber(games) ||
         !isFiniteNumber(wins) ||
         !isFiniteNumber(share)
@@ -2287,6 +2324,7 @@ function parseTargetBanItem(raw: unknown): TargetBanStat | null {
         typeof targetPlayerId !== 'string' ||
         typeof targetPlayerName !== 'string' ||
         targetRole === null ||
+        targetRole === 'unassigned' ||
         typeof championId !== 'string' ||
         !isFiniteNumber(hits) ||
         !isFiniteNumber(phase2BansVsPlayer)
@@ -2329,18 +2367,18 @@ function parseHowToWinItem(raw: unknown): HowToWinRow | null {
     const g2AfterG1PickN = raw['g2AfterG1PickN'];
     const g2AfterG1PickWr = raw['g2AfterG1PickWr'];
     const g2AfterG1PickCi = parseConfidenceInterval(raw['g2AfterG1PickCi']);
-    const g2NotPickedG1Wins = raw['g2NotPickedG1Wins'];
-    const g2NotPickedG1N = raw['g2NotPickedG1N'];
-    const g2NotPickedG1Wr = raw['g2NotPickedG1Wr'];
-    const g2NotPickedG1Ci = parseConfidenceInterval(raw['g2NotPickedG1Ci']);
+    const g2OpenWins = raw['g2OpenWins'];
+    const g2OpenN = raw['g2OpenN'];
+    const g2OpenWr = raw['g2OpenWr'];
+    const g2OpenCi = parseConfidenceInterval(raw['g2OpenCi']);
     const g2UnavailWins = raw['g2UnavailWins'];
     const g2UnavailN = raw['g2UnavailN'];
     const g2UnavailWr = raw['g2UnavailWr'];
     const g2UnavailCi = parseConfidenceInterval(raw['g2UnavailCi']);
-    const oppG1Picks = raw['oppG1Picks'];
-    const oppG1Games = raw['oppG1Games'];
-    const oppG1PickRate = raw['oppG1PickRate'];
-    const oppG1Ci = parseConfidenceInterval(raw['oppG1Ci']);
+    const overallG1Picks = raw['overallG1Picks'];
+    const overallG1Games = raw['overallG1Games'];
+    const overallG1PickRate = raw['overallG1PickRate'];
+    const overallG1Ci = parseConfidenceInterval(raw['overallG1Ci']);
 
     if (
         typeof teamId !== 'string' ||
@@ -2358,18 +2396,18 @@ function parseHowToWinItem(raw: unknown): HowToWinRow | null {
         !isFiniteNumber(g2AfterG1PickN) ||
         !isFiniteNumber(g2AfterG1PickWr) ||
         g2AfterG1PickCi === null ||
-        !isFiniteNumber(g2NotPickedG1Wins) ||
-        !isFiniteNumber(g2NotPickedG1N) ||
-        !isFiniteNumber(g2NotPickedG1Wr) ||
-        g2NotPickedG1Ci === null ||
+        !isFiniteNumber(g2OpenWins) ||
+        !isFiniteNumber(g2OpenN) ||
+        !isFiniteNumber(g2OpenWr) ||
+        g2OpenCi === null ||
         !isFiniteNumber(g2UnavailWins) ||
         !isFiniteNumber(g2UnavailN) ||
         !isFiniteNumber(g2UnavailWr) ||
         g2UnavailCi === null ||
-        !isFiniteNumber(oppG1Picks) ||
-        !isFiniteNumber(oppG1Games) ||
-        !isFiniteNumber(oppG1PickRate) ||
-        oppG1Ci === null
+        !isFiniteNumber(overallG1Picks) ||
+        !isFiniteNumber(overallG1Games) ||
+        !isFiniteNumber(overallG1PickRate) ||
+        overallG1Ci === null
     ) {
         return null;
     }
@@ -2390,18 +2428,18 @@ function parseHowToWinItem(raw: unknown): HowToWinRow | null {
         g2AfterG1PickN,
         g2AfterG1PickWr,
         g2AfterG1PickCi,
-        g2NotPickedG1Wins,
-        g2NotPickedG1N,
-        g2NotPickedG1Wr,
-        g2NotPickedG1Ci,
+        g2OpenWins,
+        g2OpenN,
+        g2OpenWr,
+        g2OpenCi,
         g2UnavailWins,
         g2UnavailN,
         g2UnavailWr,
         g2UnavailCi,
-        oppG1Picks,
-        oppG1Games,
-        oppG1PickRate,
-        oppG1Ci,
+        overallG1Picks,
+        overallG1Games,
+        overallG1PickRate,
+        overallG1Ci,
     };
 }
 
@@ -2549,7 +2587,7 @@ function parseMacroObjectiveTeam(raw: unknown): MacroObjectiveTeamRecord | null 
         !isFiniteNumber(firstTowerN) ||
         !isFiniteNumber(firstTowerGames) ||
         !isFiniteNumber(firstTowerRate) ||
-        !isFiniteNumber(avgFirstTowerT) ||
+        !(avgFirstTowerT === null || isFiniteNumber(avgFirstTowerT)) ||
         !isFiniteNumber(laneSwapN) ||
         !isFiniteNumber(laneSwapGames) ||
         !isFiniteNumber(laneSwapRate)

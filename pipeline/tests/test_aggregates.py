@@ -13,11 +13,16 @@ import pytest
 
 from draftroom.aggregates import (
     HALF_LIFE_DAYS,
+    build_how_to_win,
+    build_macro_objectives,
+    build_rosters_roles,
+    build_target_bans,
     classify_sr_point,
     decay_weight,
     game_no_bucket,
     infer_jungler_start_side,
     infer_team_roles,
+    parse_iso_timestamp,
     patch_window_for_patch,
     position_to_grid_cell,
     wilson_interval,
@@ -49,6 +54,10 @@ def test_decay_weight_half_life_math() -> None:
     )
     # Future timestamp relative to ref clamps age to 0 -> weight 1.0
     assert decay_weight(ref + timedelta(days=10), ref) == pytest.approx(1.0)
+    # Missing or unparsable dates use a low fallback weight, not full weight
+    assert decay_weight(None, ref) == pytest.approx(0.25)
+    assert decay_weight(ref, None) == pytest.approx(0.25)
+    assert decay_weight(parse_iso_timestamp("not-a-date"), ref) == pytest.approx(0.25)
 
 
 def test_wilson_interval_edges_and_monotonicity() -> None:
@@ -166,6 +175,188 @@ def test_role_inference_standard_lanes_and_lane_swap() -> None:
     assert roles_m["p_missing"][0] == "unassigned"
 
 
+def test_role_inference_fallback_four_active_players() -> None:
+    ts = [65, 80, 95, 110, 125, 140]
+    positions: dict[str, list[tuple[int, float, float]]] = {
+        "p_top": [(t, 2100.0, 12600.0) for t in ts],
+        "p_jg": [
+            (65, 3800.0, 7900.0),
+            (80, 3800.0, 6500.0),
+            (95, 2100.0, 8400.0),
+            (110, 7000.0, 5400.0),
+            (125, 7800.0, 4100.0),
+            (140, 8400.0, 2700.0),
+        ],
+        "p_mid": [(t, 7400.0, 7450.0) for t in ts],
+        "p_bot": [(t, 12200.0, 2100.0) for t in ts],
+        "p_missing": [],
+    }
+    roles, is_swap = infer_team_roles(positions)
+    assert is_swap is False
+    assert roles["p_top"][0] == "top"
+    assert roles["p_jg"][0] == "jungle"
+    assert roles["p_mid"][0] == "mid"
+    assert roles["p_bot"][0] == "bot"
+    assert roles["p_missing"][0] == "unassigned"
+
+
+def test_role_inference_fallback_jungle_below_threshold() -> None:
+    ts = [65, 80, 95, 110, 125, 140]
+    # Spreading across all three lanes leaves zero jungle presence.
+    p_jg_low = [
+        (65, 2100.0, 12600.0),
+        (80, 7400.0, 7450.0),
+        (95, 12200.0, 2100.0),
+        (110, 2100.0, 12600.0),
+        (125, 7400.0, 7450.0),
+        (140, 12200.0, 2100.0),
+    ]
+    positions: dict[str, list[tuple[int, float, float]]] = {
+        "p_top": [(t, 2100.0, 12600.0) for t in ts],
+        "p_jg_low": p_jg_low,
+        "p_mid": [(t, 7400.0, 7450.0) for t in ts],
+        "p_adc": [(t, 12200.0, 2100.0) for t in ts],
+        "p_sup": [
+            (t, 12450.0 + (i * 150.0), 2200.0 + (i * 150.0))
+            for i, t in enumerate(ts)
+        ],
+    }
+    tags = {"p_adc": ("Marksman",), "p_sup": ("Support", "Tank")}
+    roles, _ = infer_team_roles(positions, tags)
+    assert roles["p_top"][0] == "top"
+    assert roles["p_mid"][0] == "mid"
+    assert roles["p_adc"][0] == "bot"
+    assert roles["p_sup"][0] == "support"
+    assert roles["p_jg_low"][0] == "unassigned"
+    assigned = [role for role, _raw in roles.values() if role != "unassigned"]
+    assert len(assigned) == len(set(assigned))
+
+
+def test_role_inference_fallback_duplicate_bot_corridor() -> None:
+    ts = [65, 80, 95, 110, 125, 140]
+    # Four active players; after jungle and mid, two share the bot corridor.
+    # Tag scores tie, so spatial roam must separate bot from support even
+    # though alphabetical order puts a_roamer first.
+    positions: dict[str, list[tuple[int, float, float]]] = {
+        "p_jg": [
+            (65, 3800.0, 7900.0),
+            (80, 3800.0, 6500.0),
+            (95, 2100.0, 8400.0),
+            (110, 7000.0, 5400.0),
+            (125, 7800.0, 4100.0),
+            (140, 8400.0, 2700.0),
+        ],
+        "p_mid": [(t, 7400.0, 7450.0) for t in ts],
+        "a_roamer": [
+            (65, 12200.0, 2100.0),
+            (80, 7400.0, 7450.0),
+            (95, 12200.0, 2100.0),
+            (110, 7400.0, 7450.0),
+            (125, 12200.0, 2100.0),
+            (140, 7400.0, 7450.0),
+        ],
+        "z_static": [(t, 12200.0, 2100.0) for t in ts],
+    }
+    tags = {"a_roamer": ("Mage",), "z_static": ("Mage",)}
+    roles, _ = infer_team_roles(positions, tags)
+    assert roles["p_jg"][0] == "jungle"
+    assert roles["p_mid"][0] == "mid"
+    assert roles["z_static"][0] == "bot"
+    assert roles["a_roamer"][0] == "support"
+    assigned = [role for role, _raw in roles.values() if role != "unassigned"]
+    assert len(assigned) == len(set(assigned))
+
+
+def test_build_rosters_roles_keeps_senna_support_tag(tmp_path: Path) -> None:
+    con = connect(tmp_path / "roles.duckdb")
+    con.execute(
+        """
+        CREATE TABLE champions
+        (
+            champion_id VARCHAR PRIMARY KEY,
+            name        VARCHAR,
+            dd_key      VARCHAR,
+            tags        VARCHAR,
+            partype     VARCHAR,
+            resource    VARCHAR,
+            dd_version  VARCHAR
+        )
+        """,
+    )
+    champ_defs = [
+        ("c_top", "Top", '["Fighter"]'),
+        ("c_jg", "Jg", '["Fighter"]'),
+        ("c_mid", "Mid", '["Mage"]'),
+        ("c_jinx", "Jinx", '["Marksman"]'),
+        ("c_lulu", "Lulu", '["Support","Mage"]'),
+        ("c_senna", "Senna", '["Marksman","Support"]'),
+    ]
+    for cid, name, tags in champ_defs:
+        con.execute(
+            "INSERT INTO champions VALUES (?, ?, ?, ?, 'Mana', 'mana', '16.24.1')",
+            [cid, name, name, tags],
+        )
+    con.execute(
+        "INSERT INTO series VALUES ('s-senna', 'LCS', 'Regular', "
+        "'2026-09-01T20:00:00Z', 'bo3', 'tX', 'tY', 1, 1, TRUE)",
+    )
+    ts = (95, 115, 135)
+    for gnum in (1, 2, 3, 4):
+        gid = f"g-{gnum}"
+        con.execute(
+            "INSERT INTO games VALUES (?, 's-senna', ?, '16.17', "
+            "'2026-09-01T20:00:00Z', TRUE, 1800, 'tX', 'tX', 'tY', TRUE)",
+            [gid, gnum],
+        )
+        # Games 1-3 build an ADC-heavy season for p_adc. Game 4 has p_adc on
+        # Senna (Marksman+Support) and p_sup on a Marksman.
+        p_adc_champ = "c_jinx" if gnum <= 3 else "c_senna"
+        p_sup_champ = "c_lulu" if gnum <= 3 else "c_jinx"
+        roster = [
+            ("p_top", "c_top"),
+            ("p_jg", "c_jg"),
+            ("p_mid", "c_mid"),
+            ("p_adc", p_adc_champ),
+            ("p_sup", p_sup_champ),
+        ]
+        for pid, cid in roster:
+            con.execute(
+                "INSERT INTO rosters VALUES (?, 'tX', ?, ?, ?, ?)",
+                [gid, pid, pid, cid, cid],
+            )
+        for t in ts:
+            con.execute(
+                "INSERT INTO early_positions VALUES (?, 'p_top', ?, 2200.0, 12600.0)",
+                [gid, t],
+            )
+            con.execute(
+                "INSERT INTO early_positions VALUES (?, 'p_jg', ?, 3800.0, 7900.0)",
+                [gid, t],
+            )
+            con.execute(
+                "INSERT INTO early_positions VALUES (?, 'p_mid', ?, 7400.0, 7450.0)",
+                [gid, t],
+            )
+            con.execute(
+                "INSERT INTO early_positions VALUES (?, 'p_adc', ?, 12200.0, 2100.0)",
+                [gid, t],
+            )
+            con.execute(
+                "INSERT INTO early_positions VALUES (?, 'p_sup', ?, 12450.0, 2200.0)",
+                [gid, t],
+            )
+
+    rows, stats = build_rosters_roles(con)
+    con.close()
+    roles_by_game = {(str(r[0]), str(r[2])): str(r[6]) for r in rows}
+    for gnum in (1, 2, 3):
+        assert roles_by_game[(f"g-{gnum}", "p_adc")] == "bot"
+        assert roles_by_game[(f"g-{gnum}", "p_sup")] == "support"
+    assert roles_by_game[("g-4", "p_adc")] == "support"
+    assert roles_by_game[("g-4", "p_sup")] == "bot"
+    assert stats.assigned_rows == 20
+
+
 def test_ddragon_matching_edge_cases_and_unmatched(tmp_path: Path) -> None:
     synthetic_dd = {
         "data": {
@@ -258,6 +449,120 @@ def test_ddragon_matching_edge_cases_and_unmatched(tmp_path: Path) -> None:
     con.close()
 
 
+def test_target_bans_single_attribution_and_no_lookahead(tmp_path: Path) -> None:
+    db_path = tmp_path / "target_bans.duckdb"
+    con = connect(db_path)
+    con.execute(
+        """
+        CREATE TABLE rosters_roles
+        (
+            game_id      VARCHAR,
+            team_id      VARCHAR,
+            player_id    VARCHAR,
+            player_name  VARCHAR,
+            champion_id  VARCHAR
+        )
+        """,
+    )
+    con.execute(
+        "INSERT INTO series VALUES ('s1', 'LCS', 'Regular', "
+        "'2026-06-01T09:00:00Z', 'bo3', 'tX', 'tO', 0, 0, TRUE)",
+    )
+
+    def add_game(gid: str, started_at: str) -> None:
+        con.execute(
+            "INSERT INTO games VALUES (?, 's1', 1, '16.17', ?, TRUE, 1800, 'tX', "
+            "'tX', 'tO', TRUE)",
+            [gid, started_at],
+        )
+
+    def add_roster(gid: str, tid: str, pid: str, pname: str, cid: str) -> None:
+        con.execute(
+            "INSERT INTO rosters_roles VALUES (?, ?, ?, ?, ?)",
+            [gid, tid, pid, pname, cid],
+        )
+
+    # p_high has 4 prior c_target games and 2 prior c_rare games (below the 3-game
+    # comfort threshold). p_low has 3 prior c_target games.
+    for idx in range(1, 5):
+        gid = f"g_h{idx}"
+        add_game(gid, f"2026-06-0{idx}T10:00:00Z")
+        add_roster(gid, "tO", "p_high", "High", "c_target")
+    for idx in range(5, 7):
+        gid = f"g_h{idx}"
+        add_game(gid, f"2026-06-0{idx}T10:00:00Z")
+        add_roster(gid, "tO", "p_high", "High", "c_rare")
+    for idx in range(1, 4):
+        gid = f"g_l{idx}"
+        add_game(gid, f"2026-06-0{idx}T11:00:00Z")
+        add_roster(gid, "tO", "p_low", "Low", "c_target")
+
+    # Future games after the ban game: if look-ahead leaked, p_low would overtake
+    # p_high on c_target.
+    for idx in range(20, 25):
+        gid = f"g_f{idx}"
+        add_game(gid, f"2026-06-{idx}T10:00:00Z")
+        add_roster(gid, "tO", "p_low", "Low", "c_target")
+
+    # Ban game: phase 1 picks lock 3 players per side, then tX bans c_target and
+    # c_rare in phase 2.
+    add_game("g_ban", "2026-06-10T10:00:00Z")
+    for tid, pid, pname, cid in [
+        ("tO", "p_high", "High", "c_ph"),
+        ("tO", "p_low", "Low", "c_pl"),
+        ("tO", "p_o1", "O1", "c_o1"),
+        ("tO", "p_o2", "O2", "c_o2"),
+        ("tO", "p_o3", "O3", "c_o3"),
+        ("tX", "p_x1", "X1", "c_x1"),
+        ("tX", "p_x2", "X2", "c_x2"),
+        ("tX", "p_x3", "X3", "c_x3"),
+        ("tX", "p_x4", "X4", "c_x4"),
+        ("tX", "p_x5", "X5", "c_x5"),
+    ]:
+        add_roster("g_ban", tid, pid, pname, cid)
+
+    actions = [
+        (0, "ban", "tX", "blue", "c_b1", "Ban1"),
+        (1, "pick", "tX", "blue", "c_x1", "X1"),
+        (2, "pick", "tO", "red", "c_o1", "O1"),
+        (3, "pick", "tO", "red", "c_o2", "O2"),
+        (4, "pick", "tX", "blue", "c_x2", "X2"),
+        (5, "pick", "tO", "red", "c_o3", "O3"),
+        (6, "pick", "tX", "blue", "c_x3", "X3"),
+        (7, "ban", "tX", "blue", "c_target", "Target"),
+        (8, "ban", "tX", "blue", "c_rare", "Rare"),
+    ]
+    for seq, kind, tid, side, cid, cname in actions:
+        con.execute(
+            "INSERT INTO draft_actions VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ["g_ban", seq, kind, tid, side, cid, cname],
+        )
+
+    primary_roles = {
+        "p_high": ("High", "tO", "mid"),
+        "p_low": ("Low", "tO", "top"),
+    }
+    rows = build_target_bans(con, primary_roles)
+    con.close()
+
+    # Only p_high is credited for c_target (higher comfort weight than p_low), c_rare
+    # is below the 3 prior game threshold, and future games do not change the count.
+    assert rows == [
+        (
+            "tX",
+            "tO",
+            "p_high",
+            "High",
+            "mid",
+            "c_target",
+            "Target",
+            1,
+            2,
+            6,
+        ),
+    ]
+
+
 def _seed_synthetic_corpus(db_path: Path) -> None:
     """Create a 6-series (12-game) synthetic corpus covering all stage-2 aggregate
     tables."""
@@ -303,6 +608,16 @@ def _seed_synthetic_corpus(db_path: Path) -> None:
         ("c_ornn", "Ornn", "Ornn", '["Tank"]', "Mana", "mana"),
         ("c_kaisa", "Kai'Sa", "Kaisa", '["Marksman"]', "Mana", "mana"),
         ("c_rell", "Rell", "Rell", '["Tank","Support"]', "Mana", "mana"),
+        ("c_gwen", "Gwen", "Gwen", '["Fighter"]', "Mana", "mana"),
+        ("c_poppy", "Poppy", "Poppy", '["Tank","Fighter"]', "Mana", "mana"),
+        ("c_jarvan", "Jarvan IV", "JarvanIV", '["Fighter","Tank"]', "Mana", "mana"),
+        ("c_xayah", "Xayah", "Xayah", '["Marksman"]', "Mana", "mana"),
+        ("c_nami", "Nami", "Nami", '["Support","Mage"]', "Mana", "mana"),
+        ("c_renekton", "Renekton", "Renekton", '["Fighter","Tank"]', "Fury", "fury"),
+        ("c_taliyah", "Taliyah", "Taliyah", '["Mage"]', "Mana", "mana"),
+        ("c_milio", "Milio", "Milio", '["Support","Mage"]', "Mana", "mana"),
+        ("c_zac", "Zac", "Zac", '["Tank","Fighter"]', "None", "health"),
+        ("c_yone", "Yone", "Yone", '["Fighter"]', "None", "flow"),
     ]
     for cid, name, ddk, tags, pt, res in champ_defs:
         con.execute(
@@ -351,13 +666,28 @@ def _seed_synthetic_corpus(db_path: Path) -> None:
                     "c_naut",
                 ]
                 tb_picks = ["c_lee", "c_ksante", "c_ahri", "c_ez", "c_lulu"]
-                ta_bans = ["c_rumble", "c_ori", "c_varus", "c_ahri", "c_lee"]
-                tb_bans = ["c_syndra", "c_ornn", "c_kaisa", "c_azir", "c_jinx"]
+                ta_bans = ["c_gwen", "c_poppy", "c_jarvan", "c_kaisa", "c_rell"]
+                tb_bans = ["c_xayah", "c_nami", "c_renekton", "c_varus", "c_braum"]
             else:
-                ta_picks = ["c_vi", "c_rumble", "c_ori", "c_varus", "c_braum"]
                 tb_picks = ["c_maokai", "c_ornn", "c_syndra", "c_kaisa", "c_rell"]
-                ta_bans = ["c_lee", "c_ksante", "c_lulu", "c_syndra", "c_kaisa"]
-                tb_bans = ["c_sej", "c_gnar", "c_naut", "c_ori", "c_varus"]
+                if s_idx <= 5:
+                    ta_picks = ["c_vi", "c_rumble", "c_ori", "c_varus", "c_braum"]
+                    ta_bans = [
+                        "c_gwen", "c_poppy", "c_jarvan", "c_taliyah", "c_milio",
+                    ]
+                    tb_bans = [
+                        "c_xayah", "c_nami", "c_renekton", "c_zac", "c_yone",
+                    ]
+                else:
+                    ta_picks = [
+                        "c_gwen", "c_rumble", "c_ori", "c_varus", "c_braum",
+                    ]
+                    ta_bans = [
+                        "c_poppy", "c_jarvan", "c_taliyah", "c_milio", "c_zac",
+                    ]
+                    tb_bans = [
+                        "c_xayah", "c_nami", "c_renekton", "c_yone", "c_sej",
+                    ]
 
             slots = slots_red_first if s_idx == 1 else slots_blue_first
             picks_by_side = {
@@ -477,10 +807,11 @@ def test_build_and_export_round_trip_on_synthetic_corpus(tmp_path: Path) -> None
         # g2_after_g1_pick_wr == 0.0 (0/5)
         htw = con.execute(
             "SELECT g1_picks, g1_available_n, g2_after_g1_pick_wins, "
-            "g2_after_g1_pick_n, g2_not_picked_g1_wins, g2_not_picked_g1_n FROM "
+            "g2_after_g1_pick_n, g2_not_picked_g1_wins, g2_not_picked_g1_n, "
+            "g2_unavail_wins, g2_unavail_n FROM "
             "how_to_win WHERE team_id='tA' AND champion_id='c_sej'",
         ).fetchone()
-        assert htw == (5, 6, 0, 5, 1, 1)
+        assert htw == (5, 6, 0, 5, 0, 0, 1, 1)
 
         # first_pick_priority: check blue and red first picks & first_selection counts
         fp_ta_blue = con.execute(
@@ -497,7 +828,7 @@ def test_build_and_export_round_trip_on_synthetic_corpus(tmp_path: Path) -> None
 
         # target_bans: phase 2 bans hit opposing players' top-5 comfort champs
         tb_row = con.execute("SELECT COUNT(*) FROM target_bans").fetchone()
-        assert tb_row is not None and tb_row[0] > 0
+        assert tb_row is not None and tb_row[0] == 4
 
         # macro_paths: pA_jg starts top, pB_jg starts bot
         pa_starts = con.execute(
@@ -511,13 +842,22 @@ def test_build_and_export_round_trip_on_synthetic_corpus(tmp_path: Path) -> None
         assert pa_starts == (12, 0)
         assert pb_starts == (0, 12)
 
-        # macro_objectives: tA always took grub first and first blood, tB always took
-        # dragon first and first tower
+        # macro_objectives: game-wide first objective goes to tA (grub) each game,
+        # tB gets none; averages are None when a team has no first blood/tower
         mo_ta = con.execute(
-            "SELECT first_obj_grub, first_obj_dragon, first_blood_rate, "
-            "first_tower_rate FROM macro_objectives WHERE team_id='tA'",
+            "SELECT first_obj_grub, first_obj_dragon, first_obj_herald, "
+            "first_obj_none, first_blood_rate, avg_first_blood_t, "
+            "first_tower_rate, avg_first_tower_t FROM macro_objectives "
+            "WHERE team_id='tA'",
         ).fetchone()
-        assert mo_ta == (12, 0, 1.0, 0.0)
+        assert mo_ta == (12, 0, 0, 0, 1.0, 210.0, 0.0, None)
+        mo_tb = con.execute(
+            "SELECT first_obj_grub, first_obj_dragon, first_obj_herald, "
+            "first_obj_none, first_blood_rate, avg_first_blood_t, "
+            "first_tower_rate, avg_first_tower_t FROM macro_objectives "
+            "WHERE team_id='tB'",
+        ).fetchone()
+        assert mo_tb == (0, 0, 0, 12, 0.0, None, 1.0, 840.0)
 
         # model_games: 12 rows with ordered picks
         mg_row = con.execute("SELECT COUNT(*) FROM model_games").fetchone()
@@ -553,6 +893,103 @@ def test_build_and_export_round_trip_on_synthetic_corpus(tmp_path: Path) -> None
     assert demo["seriesId"] == "3000378"
     assert demo["games"][0]["firstSelectionSide"] == "red"
     assert len(demo["games"][0]["actions"]) == 20
+
+    macro = json.loads((out_dir / "macro_objectives.json").read_text(encoding="utf-8"))
+    by_team = {t["teamId"]: t for t in macro["teams"]}
+    assert by_team["tA"]["firstObj"] == {"dragon": 0, "grub": 12, "herald": 0, "none": 0}
+    assert by_team["tB"]["firstObj"] == {"dragon": 0, "grub": 0, "herald": 0, "none": 12}
+    assert by_team["tA"]["avgFirstTowerT"] is None
+    assert by_team["tB"]["avgFirstBloodT"] is None
+
+
+def test_macro_objectives_game_wide_first_and_empty_averages(tmp_path: Path) -> None:
+    db_path = tmp_path / "macro.duckdb"
+    con = connect(db_path)
+    try:
+        con.execute("INSERT INTO series (series_id, valid) VALUES ('s1', TRUE)")
+        for gid, gnum in (("g1", 1), ("g2", 2), ("g3", 3)):
+            con.execute(
+                "INSERT INTO games (game_id, series_id, game_number, blue_team_id, "
+                "red_team_id, valid) VALUES (?, 's1', ?, 'tA', 'tB', TRUE)",
+                [gid, gnum],
+            )
+        con.execute(
+            "CREATE TABLE rosters_roles (team_id VARCHAR, game_id VARCHAR, "
+            "is_lane_swap BOOLEAN)",
+        )
+        con.executemany(
+            "INSERT INTO objectives VALUES (?, ?, ?, ?, NULL)",
+            [
+                ["g1", "tA", "grub", 300],
+                ["g1", "tB", "dragon", 360],
+                ["g2", "tB", "dragon", 320],
+                ["g2", "tA", "herald", 480],
+            ],
+        )
+        con.executemany(
+            "INSERT INTO firsts VALUES (?, ?, ?, ?, ?)",
+            [
+                ["g1", "tA", 200, "tB", 800],
+                ["g2", "tA", 260, "tB", 840],
+                ["g3", None, None, None, None],
+            ],
+        )
+        rows = {r[0]: r for r in build_macro_objectives(con)}
+    finally:
+        con.close()
+
+    ta = rows["tA"]
+    tb = rows["tB"]
+    assert ta[1:6] == (3, 1, 0, 0, 2)
+    assert tb[1:6] == (3, 0, 1, 0, 2)
+    assert ta[7:11] == (2, 2, 1.0, 230.0)
+    assert tb[7:11] == (0, 2, 0.0, None)
+    assert ta[11:15] == (0, 2, 0.0, None)
+    assert tb[11:15] == (2, 2, 1.0, 820.0)
+
+
+def test_how_to_win_g2_cohorts_are_disjoint(tmp_path: Path) -> None:
+    db_path = tmp_path / "htw.duckdb"
+    con = connect(db_path)
+    try:
+        for idx in (1, 2, 3):
+            con.execute(
+                "INSERT INTO series (series_id, valid) VALUES (?, TRUE)",
+                [f"s{idx}"],
+            )
+        games_sql = (
+            "INSERT INTO games (series_id, game_id, game_number, blue_team_id, "
+            "red_team_id, winner_team_id, valid) VALUES (?, ?, ?, ?, ?, ?, TRUE)"
+        )
+        actions_sql = (
+            "INSERT INTO draft_actions (game_id, seq, kind, team_id, champion_id, "
+            "champion_name) VALUES (?, 0, ?, ?, ?, 'X')"
+        )
+        # Series 1: team picked c_x in G1, then wins G2 -> after_pick.
+        con.execute(games_sql, ["s1", "s1-g1", 1, "tA", "tB", "tA"])
+        con.execute(games_sql, ["s1", "s1-g2", 2, "tB", "tA", "tA"])
+        con.execute(actions_sql, ["s1-g1", "pick", "tA", "c_x"])
+        con.execute(actions_sql, ["s1-g2", "ban", "tB", "c_x"])
+        # Series 2: opponent picked c_x in G1, team loses G2 -> unavail.
+        con.execute(games_sql, ["s2", "s2-g1", 1, "tA", "tB", "tB"])
+        con.execute(games_sql, ["s2", "s2-g2", 2, "tB", "tA", "tB"])
+        con.execute(actions_sql, ["s2-g1", "pick", "tB", "c_x"])
+        # Series 3: neither team picked c_x in G1 (opponent G1 ban does not lock),
+        # no G2 ban, team wins G2 -> open.
+        con.execute(games_sql, ["s3", "s3-g1", 1, "tA", "tB", "tA"])
+        con.execute(games_sql, ["s3", "s3-g2", 2, "tB", "tA", "tA"])
+        con.execute(actions_sql, ["s3-g1", "ban", "tB", "c_x"])
+
+        rows = build_how_to_win(con, min_g1_picks=1)
+    finally:
+        con.close()
+
+    row = next(r for r in rows if r[0] == "tA" and r[1] == "c_x")
+    assert row[3:6] == (1, 1, 3)
+    assert row[13:15] == (1, 1)  # after_pick wins, n
+    assert row[18:20] == (1, 1)  # open wins, n
+    assert row[23:25] == (0, 1)  # unavail wins, n
+    assert row[14] + row[19] + row[24] == 3
 
 
 def test_pruning_rolls_low_sample_rows_into_other_bucket() -> None:
@@ -636,3 +1073,112 @@ def test_pruning_rolls_low_sample_rows_into_other_bucket() -> None:
     other_pc = next(r for r in pruned_pc["rows"] if r[2] == "other")
     assert other_pc[5] == 2  # games
     assert other_pc[6] == 1  # wins
+
+
+def test_pruning_preserves_totals_across_kept_and_other() -> None:
+    def row(
+        champ: str,
+        picks: int,
+        bans: int,
+        wins: int,
+        games: int,
+        rw_picks: float,
+        rw_bans: float,
+        rw_wins: float,
+        rw_games: float,
+    ) -> list[object]:
+        return [
+            "t1",
+            champ,
+            "15.1",
+            "2025-S1",
+            "blue",
+            "1",
+            picks,
+            bans,
+            wins,
+            games,
+            rw_picks,
+            rw_bans,
+            rw_wins,
+            rw_games,
+        ]
+
+    rows = [
+        row("c_keep", 2, 0, 1, 7, 0.5, 0.0, 0.5, 2.0),
+        row("c_old1", 1, 0, 1, 3, 0.02, 0.0, 0.02, 0.5),
+        row("c_old2", 0, 1, 0, 4, 0.0, 0.02, 0.0, 0.75),
+        row("c_old3", 1, 0, 0, 2, 0.01, 0.0, 0.0, 0.25),
+    ]
+    pruned_tc, n_pruned = prune_team_champ_table(
+        {"columns": TEAM_CHAMP_COLUMNS, "rows": rows},
+        weight_threshold=0.05,
+    )
+    assert n_pruned == 3
+    assert len(pruned_tc["rows"]) == 2
+
+    for idx in (6, 7, 8, 9):
+        original_total = sum(int(r[idx]) for r in rows)
+        pruned_total = sum(int(r[idx]) for r in pruned_tc["rows"])
+        assert pruned_total == original_total
+    original_rw_games = sum(float(r[13]) for r in rows)
+    pruned_rw_games = sum(float(r[13]) for r in pruned_tc["rows"])
+    assert pruned_rw_games == pytest.approx(original_rw_games)
+
+    other_row = next(r for r in pruned_tc["rows"] if r[1] == "other")
+    assert other_row[9] == 9
+    assert other_row[13] == pytest.approx(1.5)
+
+
+def _built_synthetic_db(tmp_path: Path) -> tuple[Path, dict[str, str]]:
+    db_path = tmp_path / "synth.duckdb"
+    _seed_synthetic_corpus(db_path)
+    teams_map = {"tA": "Cloud9 Kia", "tB": "LYON"}
+    run_build(data_dir=tmp_path, db_path=db_path, teams_map=teams_map)
+    return db_path, teams_map
+
+
+def test_export_removes_stale_demo_series_when_absent(tmp_path: Path) -> None:
+    db_path, teams_map = _built_synthetic_db(tmp_path)
+    out_dir = tmp_path / "export"
+    out_dir.mkdir()
+    stale = out_dir / "demo_series.json"
+    stale.write_text('{"seriesId": "stale", "games": []}', encoding="utf-8")
+
+    summary = run_export(
+        data_dir=tmp_path,
+        db_path=db_path,
+        out_dir=out_dir,
+        demo_series_id="missing-series",
+        teams_map=teams_map,
+    )
+
+    assert summary.demo_series_id is None
+    assert not stale.exists()
+
+
+def test_manifest_coerces_unknown_fearless_variant(tmp_path: Path) -> None:
+    db_path, teams_map = _built_synthetic_db(tmp_path)
+    con = connect(db_path)
+    try:
+        con.execute(
+            "UPDATE rules_findings SET value = 'unknown' "
+            "WHERE key = 'lcs_2026_fearless_variant'",
+        )
+    finally:
+        con.close()
+
+    out_dir = tmp_path / "export"
+    run_export(
+        data_dir=tmp_path,
+        db_path=db_path,
+        out_dir=out_dir,
+        demo_series_id="3000378",
+        teams_map=teams_map,
+    )
+
+    manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["lcs2026FearlessVariant"] == "global"
+    note = manifest["rulesFindings"]["lcs_2026_fearless_variant_note"]
+    assert "unknown" in note
+    assert "global" in note

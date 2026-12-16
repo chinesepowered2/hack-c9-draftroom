@@ -123,7 +123,7 @@ test.describe('Draft Room Opponent Scout and Self-scout', () => {
     await expect(page.getByTestId('self-scout-toggle')).toHaveAttribute('aria-checked', 'true');
 
     // Switch back to Scout tab via nav and pick another opponent in ContextBar
-    await page.getByRole('tab', { name: 'Scout', exact: true }).click();
+    await page.getByRole('link', { name: 'Scout', exact: true }).click();
     await expect(page).toHaveURL(/#scout$/);
     await expect(page.getByTestId('scout-team-heading')).toHaveText('LYON');
 

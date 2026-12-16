@@ -65,18 +65,22 @@ test.describe('Draft Room Fearless Draft board', () => {
         await expect(page.getByTestId('remaining-pools-blue')).toContainText('Blaber');
         await expect(page.getByTestId('remaining-pools-red')).toContainText('Inspired');
 
-        await expect(page.getByTestId('win-prob-status')).toHaveText('model not loaded');
-        await expect(page.getByTestId('win-prob-blue')).toHaveText('--');
+        await expect(page.getByTestId('win-prob-blue')).toContainText('%');
+        await expect(page.getByTestId('win-prob-status')).toHaveCount(0);
         await expect(page.getByTestId('finish-blue-btn')).toBeDisabled();
 
         const search = page.getByTestId('champion-search');
 
         // Draft all 20 actions of G1 by searching and clicking
-        for (const action of G1_ACTIONS) {
+        for (const [index, action] of G1_ACTIONS.entries()) {
             await search.fill(action.search);
             const tile = page.getByTestId(`champ-tile-${action.key}`);
             await expect(tile).toBeEnabled();
             await tile.click();
+            if (index === 0) {
+                await expect(page.getByTestId('win-prob-blue')).toContainText('%');
+                await expect(page.getByTestId('win-prob-status')).toHaveCount(0);
+            }
         }
 
         // After 20 actions, finish buttons activate and last delta chip shows Nautilus
@@ -97,13 +101,21 @@ test.describe('Draft Room Fearless Draft board', () => {
         await expect(lockedTiles).toHaveCount(10);
 
         for (const champKey of G1_BLUE_PICKS) {
-            await expect(page.getByTestId(`champ-tile-${champKey}`)).toBeDisabled();
-            await expect(page.getByTestId(`lockout-tag-${champKey}`)).toHaveText('G1 C9');
+            await expect(page.getByTestId(`champ-tile-${champKey}`)).toHaveAttribute(
+                'aria-disabled',
+                'true',
+            );
+            await expect(page.getByTestId(`lockout-tag-${champKey}`)).toHaveText('Played G1 by C9');
         }
 
         for (const champKey of G1_RED_PICKS) {
-            await expect(page.getByTestId(`champ-tile-${champKey}`)).toBeDisabled();
-            await expect(page.getByTestId(`lockout-tag-${champKey}`)).toHaveText('G1 LYON');
+            await expect(page.getByTestId(`champ-tile-${champKey}`)).toHaveAttribute(
+                'aria-disabled',
+                'true',
+            );
+            await expect(page.getByTestId(`lockout-tag-${champKey}`)).toHaveText(
+                'Played G1 by LYON',
+            );
         }
 
         // All 10 bans from G1 are legal again in G2 (bans never consume)
@@ -152,20 +164,27 @@ test.describe('Draft Room Fearless Draft board', () => {
         await page.keyboard.press('Enter');
         await expect(page.getByTestId('series-game-1')).toContainText('2/20');
 
-        // Ctrl+Z undoes the second action via keyboard shortcut
+        // Ctrl+Z is ignored while a form field is focused
+        await search.focus();
+        await page.keyboard.press('Control+z');
+        await expect(page.getByTestId('series-game-1')).toContainText('2/20');
+
+        // Ctrl+Z undoes the second action via keyboard shortcut once focus leaves the input
+        await search.blur();
         await page.keyboard.press('Control+z');
         await expect(page.getByTestId('series-game-1')).toContainText('1/20');
 
         // Switch to Scout tab via hash navigation and back to Draft
-        const scoutTab = page.getByRole('tab', {name: 'Scout', exact: true});
+        const scoutTab = page.getByRole('link', {name: 'Scout', exact: true});
         await scoutTab.click();
         await expect(page).toHaveURL(/#scout$/);
-        await expect(scoutTab).toHaveAttribute('aria-selected', 'true');
+        await expect(scoutTab).toHaveAttribute('aria-current', 'page');
         await expect(page.getByTestId('champion-grid')).toHaveCount(0);
 
-        const draftTab = page.getByRole('tab', {name: 'Draft', exact: true});
+        const draftTab = page.getByRole('link', {name: 'Draft', exact: true});
         await draftTab.click();
         await expect(page).toHaveURL(/#draft$/);
+        await expect(draftTab).toHaveAttribute('aria-current', 'page');
         await expect(page.getByTestId('series-game-1')).toContainText('1/20');
     });
 

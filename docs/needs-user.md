@@ -1,5 +1,14 @@
 # Needs the owner (newest first)
 
+## 0. JetBrains AI credits exhausted (2026-12-16 03:45 UTC) - fallback active, top-up optional
+
+Junie stopped mid-task with "Insufficient account balance. All tokens in your account have been spent."
+Cumulative JetBrains AI spend at that point: about $28.5 (itemized in docs/air-usage.md). Per your
+standing instruction, all further Junie runs use the **Nexus fallback** (Fireworks, zero retention,
+`FIREWORKS_API_KEY`, never Anthropic). Work continues without you. If you want the remaining tasks back
+on Gemini 4 Neon (it built everything so far and quality has been excellent), top up the JetBrains AI
+balance and say "back to neon"; I will switch immediately and log the change.
+
 ## 1. Air CLI login (JetBrains account, browser approval) - optional, work continues without it
 
 Air CLI is installed and waiting. Junie already runs with `JUNIE_API_KEY`, so this only unlocks Air routing,

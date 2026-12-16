@@ -16,9 +16,13 @@ export {
   poolWarnings,
   redo,
   remainingPool,
+  replaceChampionPool,
   serializeSeries,
   seriesScore,
   setGameFirstSelection,
+  setGameSides,
+  swapGameSides,
+  swapSides,
   undo,
 } from './engine.ts';
 
@@ -30,6 +34,8 @@ export {
   SERIES_LIMITS,
   draftOrderFor,
 } from './order.ts';
+
+export type {GameSides} from './engine.ts';
 
 export type {
   ActionKind,

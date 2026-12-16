@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ComingSoonPanel } from './components/ComingSoonPanel.tsx';
 import { ContextBar } from './components/ContextBar.tsx';
 import { NAV_ITEMS, parseHashToView } from './core/navigation.ts';
@@ -10,6 +10,7 @@ import styles from './App.module.css';
 
 export function App() {
   const initData = useDraftStore((s) => s.initData);
+  const mainRef = useRef<HTMLElement | null>(null);
   const [activeView, setActiveView] = useState<AppView>(() =>
     parseHashToView(window.location.hash),
   );
@@ -41,13 +42,20 @@ export function App() {
 
   return (
     <div className={styles['shell']}>
-      <a href="#main-content" className={styles['skipLink']}>
+      <a
+        href="#main-content"
+        className={styles['skipLink']}
+        onClick={(event) => {
+          event.preventDefault();
+          mainRef.current?.focus();
+        }}
+      >
         Skip to main content
       </a>
 
       <ContextBar activeView={activeView} onSelectView={selectView} />
 
-      <main id="main-content" className={styles['main']}>
+      <main ref={mainRef} id="main-content" tabIndex={-1} className={styles['main']}>
         {activeView === 'draft' || activeNavItem === undefined ? (
           <DraftView />
         ) : activeView === 'scout' ? (

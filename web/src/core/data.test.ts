@@ -101,7 +101,7 @@ describe('role boundary mapping', () => {
         expect(mapPipelineRole('support')).toBe('sup');
         expect(mapPipelineRole('jgl')).toBeNull();
         expect(mapPipelineRole('sup')).toBeNull();
-        expect(mapPipelineRole('unassigned')).toBeNull();
+        expect(mapPipelineRole('unassigned')).toBe('unassigned');
         expect(mapPipelineRole(null)).toBeNull();
         expect(mapPipelineRole(42)).toBeNull();
     });
@@ -154,6 +154,28 @@ describe('dev fixture and selectors', () => {
         expect(comfort[0]?.playerId).toBe('new-mid');
         expect(comfort[0]?.champions).toEqual(['Orianna']);
     });
+
+    it('treats unknown and unparsable patch windows as lowest so they cannot displace the current starter', () => {
+        const players: readonly PlayerRecord[] = [
+            {id: 'unknown-mid', name: 'UnknownMid', teamId: OUR_TEAM_ID, primaryRole: 'mid', games: 200, wins: 120},
+            {id: 'current-mid', name: 'CurrentMid', teamId: OUR_TEAM_ID, primaryRole: 'mid', games: 5, wins: 4},
+        ];
+        const data = {
+            ...DEV_FIXTURE_DATA,
+            players,
+            playerChamp: parsePlayerChampTable({
+                columns: PLAYER_CHAMP_COLUMNS,
+                rows: [
+                    ['unknown-mid', 'mid', 'Azir', '16.5', 'unknown', 12, 8, 9.5, 6.2],
+                    ['current-mid', 'mid', 'Orianna', '16.17', '2026-S3', 5, 4, 4.9, 3.9],
+                ],
+            }).table,
+        };
+
+        const comfort = getTeamPlayersComfort(data, OUR_TEAM_ID, 'blue');
+        expect(comfort).toHaveLength(1);
+        expect(comfort[0]?.playerId).toBe('current-mid');
+    });
 });
 
 describe('individual dataset parsers', () => {
@@ -169,7 +191,9 @@ describe('individual dataset parsers', () => {
         expect(bad.error).not.toBeNull();
 
         const badVariant = parseManifest(makeValidManifest({lcs2026FearlessVariant: 'invalid'}));
-        expect(badVariant.value).toBeNull();
+        expect(badVariant.error).toBeNull();
+        expect(badVariant.value?.lcs2026FearlessVariant).toBe('global');
+        expect(badVariant.note).toContain('defaulted to global');
     });
 
     it('parseTeams keeps valid rows and counts malformed rows', () => {
@@ -186,16 +210,18 @@ describe('individual dataset parsers', () => {
         expect(parseTeams({not: 'array'}).error).not.toBeNull();
     });
 
-    it('parsePlayers maps pipeline roles and rejects invalid roles', () => {
+    it('parsePlayers maps pipeline roles, keeps unassigned rows, and rejects invalid roles', () => {
         const res = parsePlayers([
             {id: '24165', name: 'Blaber', teamId: '47351', primaryRole: 'jungle', games: 142, wins: 90},
             {id: '24843', name: 'Vulcan', teamId: '47351', primaryRole: 'support', games: 142, wins: 90},
-            {id: 'bad-role', name: 'Unknown', teamId: '47351', primaryRole: 'unassigned', games: 1, wins: 0},
+            {id: 'unassigned-1', name: 'Unassigned', teamId: '47351', primaryRole: 'unassigned', games: 1, wins: 0},
+            {id: 'bad-role', name: 'Bad', teamId: '47351', primaryRole: 'coach', games: 1, wins: 0},
         ]);
         expect(res.error).toBeNull();
-        expect(res.items).toHaveLength(2);
+        expect(res.items).toHaveLength(3);
         expect(res.items[0]?.primaryRole).toBe('jgl');
         expect(res.items[1]?.primaryRole).toBe('sup');
+        expect(res.items[2]?.primaryRole).toBe('unassigned');
         expect(res.rejected).toBe(1);
     });
 
@@ -387,24 +413,26 @@ describe('individual dataset parsers', () => {
             g2AfterG1PickN: 10,
             g2AfterG1PickWr: 0.5,
             g2AfterG1PickCi: [0.23, 0.76],
-            g2NotPickedG1Wins: 6,
-            g2NotPickedG1N: 10,
-            g2NotPickedG1Wr: 0.6,
-            g2NotPickedG1Ci: [0.31, 0.83],
+            g2OpenWins: 6,
+            g2OpenN: 10,
+            g2OpenWr: 0.6,
+            g2OpenCi: [0.31, 0.83],
             g2UnavailWins: 6,
             g2UnavailN: 12,
             g2UnavailWr: 0.5,
             g2UnavailCi: [0.25, 0.74],
-            oppG1Picks: 40,
-            oppG1Games: 100,
-            oppG1PickRate: 0.4,
-            oppG1Ci: [0.31, 0.5],
+            overallG1Picks: 40,
+            overallG1Games: 100,
+            overallG1PickRate: 0.4,
+            overallG1Ci: [0.31, 0.5],
         };
         const invalidCi = {...valid, g1PickCi: [0.4]};
         const res = parseHowToWin([valid, invalidCi]);
         expect(res.error).toBeNull();
         expect(res.items).toHaveLength(1);
         expect(res.items[0]?.g1PickCi).toEqual([0.4, 0.85]);
+        expect(res.items[0]?.g2OpenN).toBe(10);
+        expect(res.items[0]?.overallG1Games).toBe(100);
         expect(res.rejected).toBe(1);
     });
 

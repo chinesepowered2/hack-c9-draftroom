@@ -21,9 +21,11 @@ Summoner's Rift Role Inference Heuristic (from `early_positions`, t in [60, 150]
      - Lane swap: duo in top lane, solo in bot lane -> is_lane_swap = True,
        solo assigned `top`, duo assigned `(bot, support)`.
   4. Bot vs support within the paired duo: uses Data Dragon champion tags
-     (Marksman vs Support/Tank) when available, with a pure spatial tie-breaker
-     (lower roam/path spread -> bot, second paired player -> support) and a
-     cross-game duo consistency pass that only swaps within confirmed duo pairs.
+   (Marksman vs Support/Tank) when available, with a pure spatial tie-breaker
+   (lower roam/path spread -> bot, second paired player -> support) and a
+   cross-game duo consistency pass that only swaps games whose per-game tag
+   scores were tied. Fallback branches enforce one-to-one roles and split a
+   shared bot corridor into bot and support.
 - Players without early position samples or clear lane/jungle signal are marked
   `unassigned` and reported in the build summary.
 """
@@ -106,7 +108,9 @@ def decay_weight(
     half_life_days: float = HALF_LIFE_DAYS,
 ) -> float:
     """Exponential time-decay weight with configurable half-life in days."""
-    if game_dt is None or ref_dt is None or half_life_days <= 0:
+    if game_dt is None or ref_dt is None:
+        return 0.25
+    if half_life_days <= 0:
         return 1.0
     age_days = max(0.0, (ref_dt - game_dt).total_seconds() / 86400.0)
     return float(math.pow(0.5, age_days / half_life_days))
@@ -310,12 +314,11 @@ def _pair_distance(f1: dict[str, Any], f2: dict[str, Any]) -> float:
     return sum(dists) / len(dists)
 
 
-def _bot_vs_support_score(
+def _champ_tag_score(
     pid: str,
-    feat: dict[str, Any],
     champ_tags_by_player: Mapping[str, tuple[str, ...]] | None,
-) -> tuple[float, float]:
-    """Return (tag_score, -roam_score) where higher means more likely bot (ADC)."""
+) -> float:
+    """Return Data Dragon tag score for bot vs support (positive means bot)."""
     tag_score = 0.0
     if champ_tags_by_player and pid in champ_tags_by_player:
         tags = set(champ_tags_by_player[pid])
@@ -325,7 +328,27 @@ def _bot_vs_support_score(
             tag_score -= 2.0
         if "Tank" in tags and "Marksman" not in tags:
             tag_score -= 1.0
-    return tag_score, -float(feat["roam_score"])
+    return tag_score
+
+
+def _bot_vs_support_score(
+    pid: str,
+    feat: dict[str, Any],
+    champ_tags_by_player: Mapping[str, tuple[str, ...]] | None,
+) -> tuple[float, ...]:
+    """Return score tuple where higher means more likely bot (ADC).
+
+    Tag score is decisive when it differs; ties fall back to roam/spatial
+    features (lower roam and higher bot-lane presence favor bot).
+    """
+    return (
+        _champ_tag_score(pid, champ_tags_by_player),
+        -float(feat["roam_score"]),
+        float(feat["bot_frac"]),
+        -float(feat["mid_frac"]),
+        -float(feat["jg_frac"]),
+        -float(feat["top_frac"]),
+    )
 
 
 def infer_team_roles(
@@ -339,9 +362,21 @@ def infer_team_roles(
         ('top', 'jungle', 'mid', 'bot', 'support', 'unassigned')
       - is_lane_swap boolean (True when duo is paired in top lane and solo in bot)
     """
+    result, is_lane_swap, _tag_tied = _infer_team_roles(
+        players_positions, champ_tags_by_player
+    )
+    return result, is_lane_swap
+
+
+def _infer_team_roles(
+    players_positions: Mapping[str, Sequence[tuple[int, float, float]]],
+    champ_tags_by_player: Mapping[str, tuple[str, ...]] | None = None,
+) -> tuple[dict[str, tuple[str, str]], bool, bool]:
+    """Infer roles and report whether bot/support tag scores were tied."""
     feats = {pid: _compute_player_spatial_features(pts) for pid, pts in
         players_positions.items()}
     result: dict[str, tuple[str, str]] = {}
+    tag_tied = False
 
     active_pids = [pid for pid, f in feats.items() if f["n"] > 0]
     for pid, f in feats.items():
@@ -349,7 +384,7 @@ def infer_team_roles(
             result[pid] = ("unassigned", "unassigned")
 
     if not active_pids:
-        return result, False
+        return result, False, tag_tied
 
     remaining = list(active_pids)
 
@@ -428,6 +463,7 @@ def infer_team_roles(
         if duo_valid:
             score_a = _bot_vs_support_score(p_a, feats[p_a], champ_tags_by_player)
             score_b = _bot_vs_support_score(p_b, feats[p_b], champ_tags_by_player)
+            tag_tied = score_a[0] == score_b[0]
             if score_a >= score_b:
                 bot_pid, sup_pid = p_a, p_b
             else:
@@ -435,21 +471,76 @@ def infer_team_roles(
             result[bot_pid] = ("bot", feats[bot_pid]["raw_lane"])
             result[sup_pid] = ("support", feats[sup_pid]["raw_lane"])
     else:
-        # Fallback for partial/unusual team counts
+        # Fallback for partial/unusual team counts: one-to-one role assignment
+        # (never two bots); a shared bot corridor splits into bot and support.
+        used_roles = {
+            role for role, _raw in result.values() if role != "unassigned"
+        }
+        preferred: dict[str, str] = {}
         for pid in remaining:
             f = feats[pid]
             if f["top_frac"] >= 0.40:
-                result[pid] = ("top", f["raw_lane"])
+                preferred[pid] = "top"
             elif f["bot_frac"] >= 0.40:
-                result[pid] = ("bot", f["raw_lane"])
+                preferred[pid] = "bot"
             elif f["mid_frac"] >= 0.40:
-                result[pid] = ("mid", f["raw_lane"])
+                preferred[pid] = "mid"
             elif f["jg_frac"] >= 0.25:
-                result[pid] = ("jungle", f["raw_lane"])
+                preferred[pid] = "jungle"
             else:
-                result[pid] = ("unassigned", f["raw_lane"])
+                preferred[pid] = "unassigned"
 
-    return result, is_lane_swap
+        fallback_roles = {pid: "unassigned" for pid in remaining}
+        bot_pids = [pid for pid in remaining if preferred[pid] == "bot"]
+        if len(bot_pids) >= 2 and "bot" not in used_roles:
+            ranked_bot = sorted(
+                bot_pids,
+                key=lambda pid: (
+                    tuple(
+                        -v
+                        for v in _bot_vs_support_score(
+                            pid, feats[pid], champ_tags_by_player
+                        )
+                    ),
+                    pid,
+                ),
+            )
+            best_bot = ranked_bot[0]
+            fallback_roles[best_bot] = "bot"
+            used_roles.add("bot")
+            tag_tied = (
+                _champ_tag_score(best_bot, champ_tags_by_player)
+                == _champ_tag_score(ranked_bot[1], champ_tags_by_player)
+            )
+            if "support" not in used_roles:
+                fallback_roles[ranked_bot[1]] = "support"
+                used_roles.add("support")
+
+        role_metrics: dict[str, Any] = {
+            "top": lambda pid: feats[pid]["top_frac"],
+            "mid": lambda pid: feats[pid]["mid_frac"],
+            "jungle": lambda pid: feats[pid]["jg_frac"],
+            "bot": lambda pid: feats[pid]["bot_frac"],
+        }
+        for role in ("top", "mid", "jungle", "bot"):
+            if role in used_roles:
+                continue
+            candidates = [
+                pid
+                for pid in remaining
+                if fallback_roles[pid] == "unassigned" and preferred[pid] == role
+            ]
+            if not candidates:
+                continue
+            metric = role_metrics[role]
+            best = sorted(candidates, key=lambda pid: (-metric(pid), pid))[0]
+            fallback_roles[best] = role
+            used_roles.add(role)
+
+        for pid in remaining:
+            result[pid] = (fallback_roles[pid], feats[pid]["raw_lane"])
+
+    return result, is_lane_swap, tag_tied
 
 
 def _load_champion_tags(con: duckdb.DuckDBPyConnection) -> dict[str, tuple[str, ...]]:
@@ -535,6 +626,7 @@ def build_rosters_roles(
     # Pass 1: spatial + tag per-game role inference
     per_gt_assignments: dict[tuple[str, str], dict[str, tuple[str, str]]] = {}
     per_gt_swap: dict[tuple[str, str], bool] = {}
+    per_gt_tag_tied: dict[tuple[str, str], bool] = {}
 
     for (gid, tid), players in by_gt.items():
         players_positions = {
@@ -545,9 +637,12 @@ def build_rosters_roles(
             for pid, _pname, cid, _cname in players
             if cid in champ_tags
         }
-        role_map, is_swap = infer_team_roles(players_positions, tags_map or None)
+        role_map, is_swap, tag_tied = _infer_team_roles(
+            players_positions, tags_map or None
+        )
         per_gt_assignments[(gid, tid)] = role_map
         per_gt_swap[(gid, tid)] = is_swap
+        per_gt_tag_tied[(gid, tid)] = tag_tied
 
     # Pass 2: cross-game duo consistency for bot vs support ONLY within confirmed duo
     # pairs
@@ -560,7 +655,9 @@ def build_rosters_roles(
             elif role == "support":
                 sup_votes[pid] += 1
 
-    for role_map in per_gt_assignments.values():
+    for (gid, tid), role_map in per_gt_assignments.items():
+        if not per_gt_tag_tied.get((gid, tid), False):
+            continue
         bot_pids = [pid for pid, (r, _) in role_map.items() if r == "bot"]
         sup_pids = [pid for pid, (r, _) in role_map.items() if r == "support"]
         if len(bot_pids) == 1 and len(sup_pids) == 1:
@@ -1129,46 +1226,23 @@ def build_target_bans(
     con: duckdb.DuckDBPyConnection,
     primary_roles: dict[str, tuple[str, str, str]],
 ) -> list[tuple[Any, ...]]:
-    """Compute phase-2 bans hitting an opposing player's top-5 comfort champions in
-    that patch window."""
-    # Build top-5 comfort champions per (player_id, patch_window) from
-    # player_champ_stats
-    pcs_rows = con.execute(
-        """
-        SELECT player_id,
-               patch_window,
-               champion_id,
-               SUM(games)          AS g,
-               SUM(wins)           AS w,
-               SUM(recency_weight) AS rw
-        FROM player_champ_stats
-        GROUP BY player_id, patch_window, champion_id
-        """,
-    ).fetchall()
-
-    window_pool: dict[tuple[str, str], list[tuple[float, int, int, str]]] = defaultdict(
-        list,
-    )
-    for pid, pwin, cid, g, w, rw in pcs_rows:
-        window_pool[(str(pid), str(pwin))].append((float(rw), int(g), int(w), str(cid)))
-
-    top5_by_pw: dict[tuple[str, str], set[str]] = {}
-    for key, entries in window_pool.items():
-        entries.sort(key=lambda x: (-x[0], -x[1], -x[2], x[3]))
-        top5_by_pw[key] = {cid for _, _, _, cid in entries[:5]}
-
-    # Load valid games' patches
-    game_patch_win: dict[str, str] = {}
-    for gid, patch in con.execute(
+    """Compute phase-2 bans hitting an opposing player's top-5 comfort champions,
+    using only games strictly before each ban game in that patch window."""
+    # Load valid games' patch window and start time
+    game_meta: dict[str, tuple[str, datetime | None]] = {}
+    for gid, patch, started_at in con.execute(
             """
-            SELECT g.game_id, g.patch
+            SELECT g.game_id, g.patch, g.started_at
             FROM games g
                      JOIN series s ON s.series_id = g.series_id
             WHERE s.valid = TRUE
               AND g.valid = TRUE
             """,
     ).fetchall():
-        game_patch_win[str(gid)] = patch_window_for_patch(str(patch or "unknown"))
+        game_meta[str(gid)] = (
+            patch_window_for_patch(str(patch or "unknown")),
+            parse_iso_timestamp(str(started_at or "")),
+        )
 
     # Load active rosters per game
     # game_id -> list of (team_id, player_id, player_name, champion_id)
@@ -1185,6 +1259,18 @@ def build_target_bans(
             str(pname or ""),
             str(cid),
         ))
+
+    # Player champion history per valid game: (started_at, patch_window, champion_id)
+    player_history: dict[str, list[tuple[datetime | None, str, str]]] = defaultdict(
+        list,
+    )
+    for gid, roster in rosters_by_game.items():
+        meta = game_meta.get(gid)
+        if meta is None:
+            continue
+        pwin, game_dt = meta
+        for _tid, pid, _pname, cid in roster:
+            player_history[pid].append((game_dt, pwin, cid))
 
     # Load draft actions ordered by seq
     actions_by_game: dict[str, list[tuple[int, str, str, str, str]]] = defaultdict(list)
@@ -1214,15 +1300,54 @@ def build_target_bans(
             str(cname or ""),
         ))
 
+    # key = (player_id, game_id) -> (top5 champion -> weight, window_n)
+    top5_cache: dict[tuple[str, str], tuple[dict[str, float], int]] = {}
+
+    def top5_for_game(pid: str, gid: str) -> tuple[dict[str, float], int]:
+        key = (pid, gid)
+        cached = top5_cache.get(key)
+        if cached is not None:
+            return cached
+        meta = game_meta.get(gid)
+        if meta is None or meta[1] is None:
+            top5_cache[key] = ({}, 0)
+            return top5_cache[key]
+        pwin, ban_dt = meta
+        if ban_dt is None:
+            top5_cache[key] = ({}, 0)
+            return top5_cache[key]
+
+        champ_games: Counter[str] = Counter()
+        champ_weight: dict[str, float] = defaultdict(float)
+        window_n = 0
+        for game_dt, hist_pwin, cid in player_history.get(pid, []):
+            if hist_pwin != pwin:
+                continue
+            if game_dt is None or game_dt >= ban_dt:
+                continue
+            window_n += 1
+            champ_games[cid] += 1
+            champ_weight[cid] += decay_weight(game_dt, ban_dt)
+
+        eligible = [
+            (champ_weight[cid], champ_games[cid], cid)
+            for cid in champ_games
+            if champ_games[cid] >= 3
+        ]
+        eligible.sort(key=lambda x: (-x[0], -x[1], x[2]))
+        top5 = {cid: weight for weight, _games, cid in eligible[:5]}
+        top5_cache[key] = (top5, window_n)
+        return top5_cache[key]
+
     # key = (banning_team_id, target_team_id, target_player_id, champion_id) -> hits
     hits: Counter[tuple[str, str, str, str]] = Counter()
     phase2_bans_vs_player: Counter[tuple[str, str]] = Counter()
+    window_n_by_hit: dict[tuple[str, str, str, str], int] = {}
     champ_names: dict[str, str] = {}
 
     for gid, actions in actions_by_game.items():
-        if gid not in game_patch_win or gid not in rosters_by_game:
+        if gid not in game_meta or gid not in rosters_by_game:
             continue
-        pwin = game_patch_win[gid]
         first_pick_seq = next((a[0] for a in actions if a[1] == "pick"), None)
         if first_pick_seq is None:
             continue
@@ -1249,18 +1374,35 @@ def build_target_bans(
             if not opp_players:
                 continue
 
-            # Prefer opposing players whose champion was NOT already locked in phase 1
+            # Opposing players whose champion was not picked in this game's phase 1
             unpicked_opp = [
                 r for r in opp_players if
                 r[3] not in phase1_picks_by_team.get(r[0], set())
             ]
-            candidates = unpicked_opp if unpicked_opp else opp_players
+            if not unpicked_opp:
+                continue
 
-            for opp_tid, opp_pid, _opp_pname, _opp_cid in candidates:
+            for _opp_tid, opp_pid, _opp_pname, _opp_cid in unpicked_opp:
                 phase2_bans_vs_player[(banning_tid, opp_pid)] += 1
-                top5 = top5_by_pw.get((opp_pid, pwin), set())
-                if banned_cid in top5:
-                    hits[(banning_tid, opp_tid, opp_pid, banned_cid)] += 1
+
+            best: tuple[float, str, str, int] | None = None
+            for opp_tid, opp_pid, _opp_pname, _opp_cid in unpicked_opp:
+                top5, window_n = top5_for_game(opp_pid, gid)
+                if banned_cid not in top5:
+                    continue
+                weight = top5[banned_cid]
+                if best is None or weight > best[0] or (
+                        weight == best[0] and opp_pid < best[1]
+                ):
+                    best = (weight, opp_pid, opp_tid, window_n)
+
+            if best is None:
+                continue
+            _weight, opp_pid, opp_tid, window_n = best
+            key = (banning_tid, opp_tid, opp_pid, banned_cid)
+            hits[key] += 1
+            if window_n > window_n_by_hit.get(key, 0):
+                window_n_by_hit[key] = window_n
 
     out: list[tuple[Any, ...]] = []
     for (ban_tid, opp_tid, opp_pid, cid), hit_n in sorted(
@@ -1281,6 +1423,7 @@ def build_target_bans(
             champ_names.get(cid, ""),
             int(hit_n),
             int(phase2_bans_vs_player[(ban_tid, opp_pid)]),
+            int(window_n_by_hit.get((ban_tid, opp_tid, opp_pid, cid), 0)),
         ))
     return out
 
@@ -1397,8 +1540,8 @@ def build_how_to_win(
 
         g2_after_pick_n = 0
         g2_after_pick_wins = 0
-        g2_not_picked_n = 0
-        g2_not_picked_wins = 0
+        g2_open_n = 0
+        g2_open_wins = 0
         g2_unavail_n = 0
         g2_unavail_wins = 0
 
@@ -1407,7 +1550,6 @@ def build_how_to_win(
             g1 = gmap.get(1)
             if g1 is None:
                 continue
-            g1_total_n += 1
             opp_tid_g1 = g1["red_team_id"] if g1["blue_team_id"] == tid else g1[
                 "blue_team_id"
             ]
@@ -1416,40 +1558,41 @@ def build_how_to_win(
             opp_picked_g1 = cid in g1["picks_by_team"].get(opp_tid_g1, set())
             opp_banned_g1 = cid in g1["bans_by_team"].get(opp_tid_g1, set())
 
-            # Champion was available to `tid` in G1 if opponent neither banned nor
-            # picked it
-            if not opp_banned_g1 and not opp_picked_g1:
-                g1_avail_n += 1
-            if team_picked_g1:
-                g1_picks += 1
-                if g1["winner_team_id"] == tid:
-                    g1_pick_wins += 1
+            # Skip games without a recorded winner instead of counting them as losses
+            if g1["winner_team_id"]:
+                g1_total_n += 1
+                # Champion was available to `tid` in G1 if opponent neither banned
+                # nor picked it
+                if not opp_banned_g1 and not opp_picked_g1:
+                    g1_avail_n += 1
+                if team_picked_g1:
+                    g1_picks += 1
+                    if g1["winner_team_id"] == tid:
+                        g1_pick_wins += 1
 
             g2 = gmap.get(2)
-            if g2 is None:
+            if g2 is None or not g2["winner_team_id"]:
                 continue
             opp_tid_g2 = g2["red_team_id"] if g2["blue_team_id"] == tid else g2[
                 "blue_team_id"
             ]
             team_won_g2 = g2["winner_team_id"] == tid
 
+            # Disjoint G2 cohorts: after_pick (team picked it in G1), unavail
+            # (opponent picked it in G1 or banned it in G2), open (everything else)
+            banned_by_opp_g2 = cid in g2["bans_by_team"].get(opp_tid_g2, set())
             if team_picked_g1:
                 g2_after_pick_n += 1
                 if team_won_g2:
                     g2_after_pick_wins += 1
-            else:
-                g2_not_picked_n += 1
-                if team_won_g2:
-                    g2_not_picked_wins += 1
-
-            # Unavailable in G2 under global Fearless: picked by either team in G1 OR
-            # banned by opp in G2
-            locked_from_g1 = team_picked_g1 or opp_picked_g1
-            banned_by_opp_g2 = cid in g2["bans_by_team"].get(opp_tid_g2, set())
-            if locked_from_g1 or banned_by_opp_g2:
+            elif opp_picked_g1 or banned_by_opp_g2:
                 g2_unavail_n += 1
                 if team_won_g2:
                     g2_unavail_wins += 1
+            else:
+                g2_open_n += 1
+                if team_won_g2:
+                    g2_open_wins += 1
 
         g1_rate = g1_picks / g1_avail_n if g1_avail_n > 0 else 0.0
         g1_lo, g1_hi = wilson_interval(g1_picks, g1_avail_n)
@@ -1460,8 +1603,8 @@ def build_how_to_win(
         g2_ap_wr = g2_after_pick_wins / g2_after_pick_n if g2_after_pick_n > 0 else 0.0
         g2_ap_lo, g2_ap_hi = wilson_interval(g2_after_pick_wins, g2_after_pick_n)
 
-        g2_np_wr = g2_not_picked_wins / g2_not_picked_n if g2_not_picked_n > 0 else 0.0
-        g2_np_lo, g2_np_hi = wilson_interval(g2_not_picked_wins, g2_not_picked_n)
+        g2_np_wr = g2_open_wins / g2_open_n if g2_open_n > 0 else 0.0
+        g2_np_lo, g2_np_hi = wilson_interval(g2_open_wins, g2_open_n)
 
         g2_un_wr = g2_unavail_wins / g2_unavail_n if g2_unavail_n > 0 else 0.0
         g2_un_lo, g2_un_hi = wilson_interval(g2_unavail_wins, g2_unavail_n)
@@ -1489,8 +1632,8 @@ def build_how_to_win(
             round(g2_ap_wr, 6),
             round(g2_ap_lo, 6),
             round(g2_ap_hi, 6),
-            g2_not_picked_wins,
-            g2_not_picked_n,
+            g2_open_wins,
+            g2_open_n,
             round(g2_np_wr, 6),
             round(g2_np_lo, 6),
             round(g2_np_hi, 6),
@@ -1663,12 +1806,12 @@ def build_macro_objectives(
         WHERE s.valid = TRUE
           AND g.valid = TRUE
           AND o.kind IN ('grub', 'dragon', 'herald')
-        ORDER BY o.game_id, o.t_seconds
+        ORDER BY o.game_id, o.t_seconds, o.team_id, o.kind
         """,
     ).fetchall()
 
-    # First objective per (game_id, team_id) and 30s timing histograms up to 20min
-    first_obj_seen: dict[tuple[str, str], str] = {}
+    # Game-wide first objective and 30s timing histograms up to 20min
+    first_obj_seen: dict[str, tuple[str, str]] = {}
     hist: dict[str, dict[str, Counter[int]]] = defaultdict(
         lambda: {"grub": Counter(), "dragon": Counter(), "herald": Counter()},
     )
@@ -1680,18 +1823,21 @@ def build_macro_objectives(
         t_int = int(t_s)
         if not tid_s or gid_s not in valid_game_teams:
             continue
-        if (gid_s, tid_s) not in first_obj_seen:
-            first_obj_seen[(gid_s, tid_s)] = kind_s
+        if gid_s not in first_obj_seen:
+            first_obj_seen[gid_s] = (tid_s, kind_s)
         if 0 <= t_int < OBJECTIVE_MAX_S:
             bin_s = (t_int // OBJECTIVE_BIN_S) * OBJECTIVE_BIN_S
             hist[tid_s][kind_s][bin_s] += 1
 
     first_obj_counts: dict[str, Counter[str]] = defaultdict(Counter)
     for gid_s, (b_s, r_s) in valid_game_teams.items():
+        winner = first_obj_seen.get(gid_s)
         for tid_s in (b_s, r_s):
             if not tid_s:
                 continue
-            chosen = first_obj_seen.get((gid_s, tid_s), "none")
+            chosen = (
+                winner[1] if winner is not None and winner[0] == tid_s else "none"
+            )
             first_obj_counts[tid_s][chosen] += 1
 
     # First blood and first tower rates
@@ -1778,11 +1924,11 @@ def build_macro_objectives(
             int(fb_n[tid_s]),
             int(fbg),
             round(fb_n[tid_s] / fbg, 6) if fbg > 0 else 0.0,
-            round(fb_t_sum[tid_s] / fb_n[tid_s], 2) if fb_n[tid_s] > 0 else 0.0,
+            round(fb_t_sum[tid_s] / fb_n[tid_s], 2) if fb_n[tid_s] > 0 else None,
             int(ft_n[tid_s]),
             int(ftg),
             round(ft_n[tid_s] / ftg, 6) if ftg > 0 else 0.0,
-            round(ft_t_sum[tid_s] / ft_n[tid_s], 2) if ft_n[tid_s] > 0 else 0.0,
+            round(ft_t_sum[tid_s] / ft_n[tid_s], 2) if ft_n[tid_s] > 0 else None,
             int(swap_n[tid_s]),
             int(swg),
             round(swap_n[tid_s] / swg, 6) if swg > 0 else 0.0,
@@ -2128,10 +2274,11 @@ def build_all_aggregates(
                 champion_id           VARCHAR,
                 champion_name         VARCHAR,
                 hits                  INTEGER,
-                phase2_bans_vs_player INTEGER
+                phase2_bans_vs_player INTEGER,
+                window_n              INTEGER
             )
             """,
-            "INSERT INTO target_bans VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO target_bans VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             tb_rows,
         )
         table_counts["how_to_win"] = _replace_table(

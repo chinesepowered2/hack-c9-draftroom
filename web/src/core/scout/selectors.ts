@@ -4,7 +4,7 @@ import {
   getChampionRolesMap,
   getTeamPlayersComfort,
 } from '../data.ts';
-import type { ChampionRecord, DraftRoomData, TeamRecord } from '../data.ts';
+import type { ChampionRecord, DataRole, DraftRoomData, TeamRecord } from '../data.ts';
 import {
   PRO_ORDER,
   ROLE_LABELS,
@@ -926,7 +926,8 @@ export function selectPlayerPools(
   const players: PlayerPoolGroup[] = [];
 
   for (const player of teamPlayers) {
-    const isStarter = starterIdByRole.get(player.primaryRole) === player.id;
+    const isStarter =
+      player.primaryRole !== 'unassigned' && starterIdByRole.get(player.primaryRole) === player.id;
     const pAgg = filteredAgg.get(player.id);
     const games = pAgg?.games ?? 0;
     const wins = pAgg?.wins ?? 0;
@@ -999,7 +1000,8 @@ export function selectPlayerPools(
     });
   }
 
-  const roleIndex = (role: Role): number => ROLE_ORDER.indexOf(role);
+  const dataRoleOrder: readonly DataRole[] = [...ROLE_ORDER, 'unassigned'];
+  const roleIndex = (role: DataRole): number => dataRoleOrder.indexOf(role);
   players.sort(
     (a, b) =>
       roleIndex(a.role) - roleIndex(b.role) ||
@@ -1010,7 +1012,7 @@ export function selectPlayerPools(
   );
 
   const starters = players.filter((p) => p.isStarter);
-  const roleGroups = ROLE_ORDER.map((role) => ({
+  const roleGroups = dataRoleOrder.map((role) => ({
     role,
     players: players.filter((p) => p.role === role),
   })).filter((group) => group.players.length > 0);

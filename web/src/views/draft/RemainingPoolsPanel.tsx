@@ -1,4 +1,5 @@
 import type { ChampionRecord } from '../../core/data.ts';
+import { isLowSample } from '../../core/scout';
 import {
   ROLE_LABELS,
   poolWarnings,
@@ -29,6 +30,7 @@ export function RemainingPoolsPanel({
   const pools = remainingPool(series, players, side);
   const warnings = poolWarnings(series, players, minComfort, side);
   const warnedIds = new Set<string>(warnings.map((w) => w.playerId));
+  const playerById = new Map(players.map((player) => [player.playerId, player]));
 
   function formatChampionName(id: string): string {
     return championMap.get(id)?.name ?? id;
@@ -70,6 +72,13 @@ export function RemainingPoolsPanel({
       <ul className={styles['list']}>
         {pools.map((pool) => {
           const isWarn = warnedIds.has(pool.playerId);
+          const comfort = playerById.get(pool.playerId);
+          const sampleGames = comfort?.games ?? 0;
+          const patchWindow =
+            comfort?.patchWindow !== undefined && comfort.patchWindow !== ''
+              ? comfort.patchWindow
+              : 'n/a';
+          const lowSample = isLowSample(sampleGames);
           const remainingNames = pool.remainingChampions.map(formatChampionName);
           const lockedNames = pool.lockedOutChampions.map(
             (entry) => `${formatChampionName(entry.championId)} (G${entry.reason.gameNumber})`,
@@ -93,7 +102,7 @@ export function RemainingPoolsPanel({
               tabIndex={0}
               data-testid={`pool-row-${pool.playerId}`}
               data-warning={isWarn ? 'true' : 'false'}
-              aria-label={`${pool.name} (${ROLE_LABELS[pool.role]}): ${pool.remainingChampions.length} of ${pool.totalComfort} comfort champions remaining. ${tooltipText}`}
+              aria-label={`${pool.name} (${ROLE_LABELS[pool.role]}): ${pool.remainingChampions.length} of ${pool.totalComfort} comfort champions remaining. n=${sampleGames} games, patch window ${patchWindow}${lowSample ? ', low sample' : ''}. ${tooltipText}`}
             >
               <div className={styles['rowMain']}>
                 <span className={styles['rolePill']}>{ROLE_LABELS[pool.role]}</span>
@@ -111,6 +120,23 @@ export function RemainingPoolsPanel({
                     </span>
                   )}
                 </div>
+              </div>
+              <div className={styles['sampleLine']}>
+                <span data-testid={`pool-sample-${pool.playerId}`}>n={sampleGames} games</span>
+                <span className={styles['sampleDivider']} aria-hidden="true">
+                  |
+                </span>
+                <span data-testid={`pool-patch-${pool.playerId}`}>{patchWindow}</span>
+                {lowSample && (
+                  <span
+                    className={styles['lowSampleBadge']}
+                    data-testid={`pool-low-sample-${pool.playerId}`}
+                    data-low-sample="true"
+                    title="Low sample: fewer than 5 games"
+                  >
+                    LOW SAMPLE
+                  </span>
+                )}
               </div>
               <div className={styles['champsLine']}>
                 {remainingNames.length > 0 ? remainingNames.join(', ') : 'No comfort picks left'}

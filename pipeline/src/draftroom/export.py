@@ -51,6 +51,18 @@ BANNED_EXPORT_KEYS: frozenset[str] = frozenset({
     "sequenceNumber",
     "position",
     "stateDelta",
+    "positions",
+    "timestamp",
+    "x",
+    "y",
+})
+
+DEMO_ACTION_KEYS: frozenset[str] = frozenset({
+    "championId",
+    "championName",
+    "kind",
+    "seq",
+    "side",
 })
 
 
@@ -535,7 +547,8 @@ def _export_target_bans(con: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
                target_role,
                champion_id,
                hits,
-               phase2_bans_vs_player
+               phase2_bans_vs_player,
+               window_n
         FROM target_bans
         ORDER BY team_id, hits DESC, target_player_id, champion_id
         """,
@@ -550,6 +563,7 @@ def _export_target_bans(con: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
             "targetRole": str(r[4]),
             "targetTeamId": str(r[1]),
             "teamId": str(r[0]),
+            "windowN": int(r[8]),
         }
         for r in rows
     ]
@@ -613,18 +627,18 @@ def _export_how_to_win(con: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
             "g2AfterG1PickN": int(r[14]),
             "g2AfterG1PickWins": int(r[13]),
             "g2AfterG1PickWr": _r4(r[15]),
-            "g2NotPickedG1Ci": [_r4(r[21]), _r4(r[22])],
-            "g2NotPickedG1N": int(r[19]),
-            "g2NotPickedG1Wins": int(r[18]),
-            "g2NotPickedG1Wr": _r4(r[20]),
+            "g2OpenCi": [_r4(r[21]), _r4(r[22])],
+            "g2OpenN": int(r[19]),
+            "g2OpenWins": int(r[18]),
+            "g2OpenWr": _r4(r[20]),
             "g2UnavailCi": [_r4(r[26]), _r4(r[27])],
             "g2UnavailN": int(r[24]),
             "g2UnavailWins": int(r[23]),
             "g2UnavailWr": _r4(r[25]),
-            "oppG1Ci": [_r4(r[31]), _r4(r[32])],
-            "oppG1Games": int(r[29]),
-            "oppG1PickRate": _r4(r[30]),
-            "oppG1Picks": int(r[28]),
+            "overallG1Ci": [_r4(r[31]), _r4(r[32])],
+            "overallG1Games": int(r[29]),
+            "overallG1PickRate": _r4(r[30]),
+            "overallG1Picks": int(r[28]),
             "teamId": str(r[0]),
         }
         for r in rows
@@ -722,8 +736,8 @@ def _export_macro_objectives(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
         except json.JSONDecodeError:
             hist = {}
         teams.append({
-            "avgFirstBloodT": round(float(r[10]), 1),
-            "avgFirstTowerT": round(float(r[14]), 1),
+            "avgFirstBloodT": round(float(r[10]), 1) if r[10] is not None else None,
+            "avgFirstTowerT": round(float(r[14]), 1) if r[14] is not None else None,
             "firstBloodGames": int(r[8]),
             "firstBloodN": int(r[7]),
             "firstBloodRate": _r4(r[9]),
@@ -931,9 +945,11 @@ def prune_team_champ_table(
                 agg[6] = int(agg[6]) + int(row[6])
                 agg[7] = int(agg[7]) + int(row[7])
                 agg[8] = int(agg[8]) + int(row[8])
+                agg[9] = int(agg[9]) + int(row[9])
                 agg[10] = _r4(float(agg[10]) + float(row[10]))
                 agg[11] = _r4(float(agg[11]) + float(row[11]))
                 agg[12] = _r4(float(agg[12]) + float(row[12]))
+                agg[13] = _r4(float(agg[13]) + float(row[13]))
         else:
             kept.append(row)
 
@@ -1004,6 +1020,142 @@ def _find_banned_keys(obj: Any, path: str = "") -> list[str]:
     return hits
 
 
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _validate_columnar_table(
+    filename: str,
+    payload: Any,
+    *,
+    columns_key: str,
+    rows_key: str,
+) -> None:
+    if not isinstance(payload, dict):
+        raise ExportPolicyError(f"{filename} must be a JSON object")
+    columns = payload.get(columns_key)
+    if not isinstance(columns, list):
+        raise ExportPolicyError(f"{filename}: {columns_key} must be a list")
+    rows = payload.get(rows_key)
+    if not isinstance(rows, list):
+        raise ExportPolicyError(f"{filename}: {rows_key} must be a list")
+    expected = len(columns)
+    for idx, row in enumerate(rows):
+        if not isinstance(row, list) or len(row) != expected:
+            found = len(row) if isinstance(row, list) else type(row).__name__
+            raise ExportPolicyError(
+                f"{filename}: {rows_key}[{idx}] has {found} values, expected "
+                f"{expected} matching {columns_key}",
+            )
+
+
+def _validate_macro_paths(payload: Any) -> None:
+    if not isinstance(payload, dict):
+        raise ExportPolicyError("macro_paths.json must be a JSON object")
+    grid_size = payload.get("gridSize")
+    if not _is_int(grid_size) or grid_size <= 0:
+        raise ExportPolicyError(
+            "macro_paths.json: gridSize must be a positive integer "
+            f"(found {grid_size!r})",
+        )
+    entries = payload.get("entries")
+    if not isinstance(entries, list):
+        raise ExportPolicyError("macro_paths.json: entries must be a list")
+    for e_idx, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            raise ExportPolicyError(
+                f"macro_paths.json: entries[{e_idx}] must be an object",
+            )
+        cells = entry.get("cells")
+        if not isinstance(cells, list):
+            raise ExportPolicyError(
+                f"macro_paths.json: entries[{e_idx}].cells must be a list",
+            )
+        for c_idx, cell in enumerate(cells):
+            if not isinstance(cell, list) or len(cell) != 3:
+                raise ExportPolicyError(
+                    f"macro_paths.json: entries[{e_idx}].cells[{c_idx}] must be "
+                    "[gx, gy, count]",
+                )
+            gx, gy, count = cell
+            if not (_is_int(gx) and _is_int(gy) and _is_int(count)):
+                raise ExportPolicyError(
+                    f"macro_paths.json: entries[{e_idx}].cells[{c_idx}] must "
+                    f"contain integers",
+                )
+            if not (0 <= gx < grid_size and 0 <= gy < grid_size):
+                raise ExportPolicyError(
+                    f"macro_paths.json: entries[{e_idx}].cells[{c_idx}] out of "
+                    f"bounds for gridSize {grid_size}: ({gx}, {gy})",
+                )
+            if count < 1:
+                raise ExportPolicyError(
+                    f"macro_paths.json: entries[{e_idx}].cells[{c_idx}] count "
+                    f"must be >= 1 (found {count})",
+                )
+
+
+def _validate_demo_series(series_obj: Any) -> None:
+    if not isinstance(series_obj, dict):
+        raise ExportPolicyError("demo_series.json must be a JSON object")
+    if series_obj.get("seriesId") != DEFAULT_DEMO_SERIES_ID:
+        raise ExportPolicyError(
+            f"demo_series.json: seriesId must be {DEFAULT_DEMO_SERIES_ID!r} "
+            f"(found {series_obj.get('seriesId')!r})",
+        )
+    games = series_obj.get("games", [])
+    if not isinstance(games, list) or len(games) > 5:
+        raise ExportPolicyError(
+            f"demo_series.json must contain at most 5 games (found "
+            f"{len(games) if isinstance(games, list) else 'invalid'})",
+        )
+    for g_idx, game in enumerate(games):
+        if not isinstance(game, dict):
+            raise ExportPolicyError(
+                f"demo_series.json: games[{g_idx}] must be an object",
+            )
+        first_side = game.get("firstSelectionSide")
+        if first_side not in ("blue", "red"):
+            raise ExportPolicyError(
+                f"demo_series.json: games[{g_idx}].firstSelectionSide must be "
+                f"'blue' or 'red' (found {first_side!r})",
+            )
+        actions = game.get("actions")
+        if not isinstance(actions, list) or len(actions) != 20:
+            raise ExportPolicyError(
+                f"demo_series.json: games[{g_idx}] must have exactly 20 actions "
+                f"(found {len(actions) if isinstance(actions, list) else 'invalid'})",
+            )
+        for a_idx, action in enumerate(actions):
+            if not isinstance(action, dict):
+                raise ExportPolicyError(
+                    f"demo_series.json: games[{g_idx}].actions[{a_idx}] must be "
+                    f"an object",
+                )
+            keys = set(action.keys())
+            if keys != DEMO_ACTION_KEYS:
+                raise ExportPolicyError(
+                    f"demo_series.json: games[{g_idx}].actions[{a_idx}] keys must "
+                    f"be exactly {sorted(DEMO_ACTION_KEYS)} (found {sorted(keys)})",
+                )
+            seq = action.get("seq")
+            if not _is_int(seq) or seq != a_idx:
+                raise ExportPolicyError(
+                    f"demo_series.json: games[{g_idx}].actions[{a_idx}].seq must "
+                    f"ascend 0..19 (expected {a_idx}, found {seq!r})",
+                )
+            if action.get("kind") not in ("pick", "ban"):
+                raise ExportPolicyError(
+                    f"demo_series.json: games[{g_idx}].actions[{a_idx}].kind must "
+                    f"be 'pick' or 'ban' (found {action.get('kind')!r})",
+                )
+            if action.get("side") not in ("blue", "red"):
+                raise ExportPolicyError(
+                    f"demo_series.json: games[{g_idx}].actions[{a_idx}].side must "
+                    f"be 'blue' or 'red' (found {action.get('side')!r})",
+                )
+
+
 def validate_export_directory(
     export_dir: Path,
     *,
@@ -1047,7 +1199,30 @@ def validate_export_directory(
                 f"Banned event-level keys found in {name}: {banned_hits[:5]}",
             )
 
-        if name == "demo_series.json":
+        if name == "team_champ.json":
+            _validate_columnar_table(
+                name,
+                payload,
+                columns_key="columns",
+                rows_key="rows",
+            )
+        elif name == "player_champ.json":
+            _validate_columnar_table(
+                name,
+                payload,
+                columns_key="columns",
+                rows_key="rows",
+            )
+        elif name == "fearless_shift.json":
+            _validate_columnar_table(
+                name,
+                payload,
+                columns_key="teamShiftColumns",
+                rows_key="teamShifts",
+            )
+        elif name == "macro_paths.json":
+            _validate_macro_paths(payload)
+        elif name == "demo_series.json":
             if isinstance(payload, list):
                 if len(payload) > 1:
                     raise ExportPolicyError(
@@ -1068,12 +1243,7 @@ def validate_export_directory(
             else:
                 raise ExportPolicyError("demo_series.json must be a JSON object")
 
-            games = series_obj.get("games", []) if isinstance(series_obj, dict) else []
-            if not isinstance(games, list) or len(games) > 5:
-                raise ExportPolicyError(
-                    f"demo_series.json must contain at most 5 games (found "
-                    f"{len(games) if isinstance(games, list) else 'invalid'})",
-                )
+            _validate_demo_series(series_obj)
 
     if total > max_total_bytes:
         raise ExportPolicyError(
@@ -1269,6 +1439,13 @@ def run_export(
                 ).fetchall()
             }
 
+        lcs_variant = rules_findings.get("lcs_2026_fearless_variant", "global")
+        if lcs_variant not in {"none", "team", "global"}:
+            rules_findings["lcs_2026_fearless_variant_note"] = (
+                f"lcs_2026_fearless_variant was {lcs_variant!r}; coerced to 'global'"
+            )
+            lcs_variant = "global"
+
         win_model_exports = _export_win_model_artifacts(con)
     finally:
         con.close()
@@ -1290,6 +1467,10 @@ def run_export(
     payloads.update(win_model_exports)
     if demo_payload is not None:
         payloads["demo_series.json"] = demo_payload
+    else:
+        stale_demo = out_dir / "demo_series.json"
+        if stale_demo.exists():
+            stale_demo.unlink()
 
     serialized: dict[str, str] = {k: _compact_json(v) for k, v in payloads.items()}
     total_bytes = sum(len(v.encode("utf-8")) for v in serialized.values())
@@ -1332,10 +1513,7 @@ def run_export(
         "generatedAt": datetime.now(timezone.utc).replace(
             microsecond=0,
         ).isoformat().replace("+00:00", "Z"),
-        "lcs2026FearlessVariant": rules_findings.get(
-            "lcs_2026_fearless_variant",
-            "global",
-        ),
+        "lcs2026FearlessVariant": lcs_variant,
         "patchWindows": meta_windows,
         "pruned": pruned,
         "prunedRows": int(pruned_rows),

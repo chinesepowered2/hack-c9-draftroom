@@ -27,6 +27,7 @@ export interface DraftAction {
   readonly side: Side;
   readonly slot: number;
   readonly championId: string;
+  readonly teamId: string;
 }
 
 export interface GameState {
@@ -35,6 +36,8 @@ export interface GameState {
   readonly actions: readonly DraftAction[];
   readonly winnerSide: Side | null;
   readonly finished: boolean;
+  readonly blueTeam?: string;
+  readonly redTeam?: string;
 }
 
 export interface SeriesConfig {
@@ -48,8 +51,15 @@ export interface SeriesConfig {
 
 export type SeriesEvent =
   | { readonly type: 'action'; readonly championId: string }
-  | { readonly type: 'finishGame'; readonly winnerSide: Side; readonly nextFirstSelection?: Side }
-  | { readonly type: 'setFirstSelection'; readonly firstSelection: Side };
+  | {
+      readonly type: 'finishGame';
+      readonly winnerSide: Side;
+      readonly nextFirstSelection?: Side;
+      readonly nextBlueTeam?: string;
+      readonly nextRedTeam?: string;
+    }
+  | { readonly type: 'setFirstSelection'; readonly firstSelection: Side }
+  | { readonly type: 'setGameSides'; readonly blueTeam: string; readonly redTeam: string };
 
 export interface SeriesState {
   readonly format: SeriesFormat;
@@ -77,6 +87,9 @@ export interface PlayerComfort {
   readonly role: Role;
   readonly champions: readonly string[];
   readonly side?: Side;
+  readonly teamId?: string;
+  readonly games?: number;
+  readonly patchWindow?: string;
 }
 
 export interface LockedOutChampion {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SideBadge } from '../../components/SideBadge.tsx';
 import {
   SERIES_LIMITS,
@@ -23,6 +23,20 @@ export function SeriesStrip() {
   const resetSeries = useDraftStore((s) => s.resetSeries);
 
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const resetTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const stripRef = useRef<HTMLElement | null>(null);
+  const restoreResetFocusRef = useRef(false);
+
+  useEffect(() => {
+    if (!confirmingReset && restoreResetFocusRef.current) {
+      restoreResetFocusRef.current = false;
+      if (resetTriggerRef.current !== null) {
+        resetTriggerRef.current.focus();
+      } else {
+        stripRef.current?.focus();
+      }
+    }
+  }, [confirmingReset]);
 
   const limits = SERIES_LIMITS[series.format];
   const score = seriesScore(series);
@@ -39,7 +53,12 @@ export function SeriesStrip() {
   const gameNumbers = Array.from({ length: limits.maxGames }, (_, idx) => idx + 1);
 
   return (
-    <section className={styles['strip']} aria-label="Series progression and controls">
+    <section
+      ref={stripRef}
+      className={styles['strip']}
+      aria-label="Series progression and controls"
+      tabIndex={-1}
+    >
       <div className={styles['gamesRow']}>
         <div className={styles['scoreSummary']} data-testid="series-score">
           <span className={styles['scoreTeamBlue']}>{blueShort}</span>
@@ -244,6 +263,7 @@ export function SeriesStrip() {
                 data-testid="confirm-reset-btn"
                 onClick={() => {
                   resetSeries();
+                  restoreResetFocusRef.current = true;
                   setConfirmingReset(false);
                 }}
               >
@@ -253,6 +273,7 @@ export function SeriesStrip() {
                 type="button"
                 className={styles['btn']}
                 onClick={() => {
+                  restoreResetFocusRef.current = true;
                   setConfirmingReset(false);
                 }}
               >
@@ -261,6 +282,7 @@ export function SeriesStrip() {
             </div>
           ) : (
             <button
+              ref={resetTriggerRef}
               type="button"
               className={styles['btn']}
               data-testid="reset-series-btn"

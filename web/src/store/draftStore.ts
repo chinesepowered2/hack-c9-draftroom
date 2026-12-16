@@ -13,6 +13,7 @@ import {
     createSeries,
     finishGame,
     redo,
+    replaceChampionPool,
     setGameFirstSelection,
     undo,
 } from '../core/rules';
@@ -65,6 +66,30 @@ function defaultOpponentId(data: DraftRoomData): string {
     return opp?.id ?? 'demo-opp';
 }
 
+function reconcileChampionPool(series: SeriesState, data: DraftRoomData): readonly string[] {
+    const loaded = data.champions.map((champ) => champ.id);
+    const included = new Set(loaded);
+    const used = new Set<string>();
+    for (const event of series.events) {
+        if (event.type === 'action') {
+            used.add(event.championId);
+        }
+    }
+    for (const game of series.games) {
+        for (const action of game.actions) {
+            used.add(action.championId);
+        }
+    }
+    const merged = [...loaded];
+    for (const championId of series.championPool) {
+        if (used.has(championId) && !included.has(championId)) {
+            included.add(championId);
+            merged.push(championId);
+        }
+    }
+    return merged;
+}
+
 function buildSeries(
     data: DraftRoomData,
     opponentTeamId: string,
@@ -92,6 +117,7 @@ export interface DraftStoreState {
     readonly ourSide: Side;
     readonly format: SeriesFormat;
     readonly variant: FearlessVariant;
+    readonly variantTouched: boolean;
     readonly minComfort: number;
     readonly series: SeriesState;
     readonly lastError: string | null;
@@ -122,6 +148,7 @@ export const useDraftStore = create<DraftStoreState>((set, get) => ({
     ourSide: initialOurSide,
     format: initialFormat,
     variant: initialVariant,
+    variantTouched: false,
     minComfort: 3,
     series: buildSeries(
         DEV_FIXTURE_DATA,
@@ -139,11 +166,12 @@ export const useDraftStore = create<DraftStoreState>((set, get) => ({
             findTeam(loaded.teams, state.opponentTeamId) !== undefined
                 ? state.opponentTeamId
                 : defaultOpponentId(loaded);
-        const nextVariant =
-            loaded.source === 'live' ? loaded.manifest.lcs2026FearlessVariant : state.variant;
 
-        // Only rebuild the series if no draft actions have been taken yet
-        if (state.series.cursor === 0) {
+        if (state.series.events.length === 0) {
+            const nextVariant =
+                state.variantTouched || loaded.source !== 'live'
+                    ? state.variant
+                    : loaded.manifest.lcs2026FearlessVariant;
             set({
                 data: loaded,
                 dataLoaded: true,
@@ -152,9 +180,11 @@ export const useDraftStore = create<DraftStoreState>((set, get) => ({
                 series: buildSeries(loaded, nextOpponent, state.ourSide, state.format, nextVariant),
             });
         } else {
+            const nextPool = reconcileChampionPool(state.series, loaded);
             set({
                 data: loaded,
                 dataLoaded: true,
+                series: replaceChampionPool(state.series, nextPool),
             });
         }
     },
@@ -190,12 +220,16 @@ export const useDraftStore = create<DraftStoreState>((set, get) => ({
         const state = get();
         set({
             variant,
+            variantTouched: true,
             series: buildSeries(state.data, state.opponentTeamId, state.ourSide, state.format, variant),
             lastError: null,
         });
     },
 
     setMinComfort: (minComfort) => {
+        if (!Number.isFinite(minComfort)) {
+            return;
+        }
         const clamped = Math.max(1, Math.min(10, Math.round(minComfort)));
         set({minComfort: clamped});
     },

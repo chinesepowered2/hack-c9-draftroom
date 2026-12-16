@@ -1,4 +1,4 @@
-import {useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import type {KeyboardEvent} from 'react';
 import {ChampionIcon} from '../../components/ChampionIcon.tsx';
 import {SideBadge} from '../../components/SideBadge.tsx';
@@ -32,6 +32,10 @@ const PHASE_CAPTIONS: Readonly<Record<string, string>> = {
     pick2: 'Pick Phase 2',
 };
 
+function championOptionId(championId: string): string {
+    return `champ-option-${championId}`;
+}
+
 export function ChampionPicker({
                                    data,
                                    championRolesMap,
@@ -44,6 +48,7 @@ export function ChampionPicker({
     const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
     const [highlightIndex, setHighlightIndex] = useState(0);
     const searchInputRef = useRef<HTMLInputElement | null>(null);
+    const tileRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
     const game = currentGame(series);
     const step = currentStep(series);
@@ -87,7 +92,7 @@ export function ChampionPicker({
         const lockout = lockoutReason(series, champion.id);
         const lockoutTag =
             lockout !== null
-                ? `G${lockout.gameNumber} ${getTeamShortName(data, lockout.teamName)}`
+                ? `Played G${lockout.gameNumber} by ${getTeamShortName(data, lockout.teamName)}`
                 : null;
         const isLegal = step !== null && usedAction === undefined && lockout === null;
         return {champion, usedAction, lockoutTag, isLegal};
@@ -98,6 +103,16 @@ export function ChampionPicker({
         legalEntries.length === 0 ? -1 : Math.min(highlightIndex, legalEntries.length - 1);
     const highlightedChampionId =
         effectiveHighlightIdx >= 0 ? (legalEntries[effectiveHighlightIdx]?.champion.id ?? null) : null;
+
+    useEffect(() => {
+        if (highlightedChampionId === null) {
+            return;
+        }
+        const tile = tileRefs.current.get(highlightedChampionId);
+        if (tile !== undefined && typeof tile.scrollIntoView === 'function') {
+            tile.scrollIntoView({block: 'nearest'});
+        }
+    }, [highlightedChampionId]);
 
     function commitChampion(championId: string): void {
         onDraftChampion(championId);
@@ -118,7 +133,7 @@ export function ChampionPicker({
         if (legalEntries.length === 0) {
             return;
         }
-        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+        if (event.key === 'ArrowDown') {
             event.preventDefault();
             setHighlightIndex((prev) => {
                 const clamped = Math.min(prev, legalEntries.length - 1);
@@ -126,7 +141,7 @@ export function ChampionPicker({
             });
             return;
         }
-        if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+        if (event.key === 'ArrowUp') {
             event.preventDefault();
             setHighlightIndex((prev) => {
                 const clamped = Math.min(prev, legalEntries.length - 1);
@@ -197,6 +212,12 @@ export function ChampionPicker({
                         value={query}
                         data-testid="champion-search"
                         aria-label="Search champions"
+                        aria-controls="champion-grid-list"
+                        aria-activedescendant={
+                            highlightedChampionId !== null
+                                ? championOptionId(highlightedChampionId)
+                                : undefined
+                        }
                         onChange={(event) => {
                             setQuery(event.target.value);
                             setHighlightIndex(0);
@@ -237,7 +258,12 @@ export function ChampionPicker({
                 </div>
             </div>
 
-            <div className={styles['grid']} role="list" aria-label="Champions" data-testid="champion-grid">
+            <ul
+                id="champion-grid-list"
+                className={styles['grid']}
+                aria-label="Champions"
+                data-testid="champion-grid"
+            >
                 {enriched.map(({champion, usedAction, lockoutTag, isLegal}) => {
                     const isHighlighted = isLegal && champion.id === highlightedChampionId;
                     const tileClass = [
@@ -263,31 +289,38 @@ export function ChampionPicker({
                     const tileKey = champion.ddKey !== '' ? champion.ddKey : champion.id;
 
                     return (
-                        <button
-                            key={champion.id}
-                            type="button"
-                            role="listitem"
-                            className={tileClass}
-                            disabled={!isLegal}
-                            data-testid={`champ-tile-${tileKey}`}
-                            data-champ-id={champion.id}
-                            data-champ-key={champion.ddKey}
-                            data-locked-out={lockoutTag !== null ? 'true' : 'false'}
-                            data-used-in-game={usedAction !== undefined ? 'true' : 'false'}
-                            data-highlighted={isHighlighted ? 'true' : 'false'}
-                            aria-label={
-                                lockoutTag !== null
-                                    ? `${champion.name}, locked out ${lockoutTag}`
-                                    : usedAction !== undefined
-                                        ? `${champion.name}, ${usedAction.kind} in current game`
-                                        : champion.name
-                            }
-                            onClick={() => {
-                                if (isLegal) {
-                                    commitChampion(champion.id);
+                        <li key={champion.id} className={styles['gridItem']}>
+                            <button
+                                type="button"
+                                id={championOptionId(champion.id)}
+                                ref={(node) => {
+                                    if (node === null) {
+                                        tileRefs.current.delete(champion.id);
+                                    } else {
+                                        tileRefs.current.set(champion.id, node);
+                                    }
+                                }}
+                                className={tileClass}
+                                aria-disabled={!isLegal}
+                                data-testid={`champ-tile-${tileKey}`}
+                                data-champ-id={champion.id}
+                                data-champ-key={champion.ddKey}
+                                data-locked-out={lockoutTag !== null ? 'true' : 'false'}
+                                data-used-in-game={usedAction !== undefined ? 'true' : 'false'}
+                                data-highlighted={isHighlighted ? 'true' : 'false'}
+                                aria-label={
+                                    lockoutTag !== null
+                                        ? `${champion.name}, locked out ${lockoutTag}`
+                                        : usedAction !== undefined
+                                            ? `${champion.name}, ${usedAction.kind} in current game`
+                                            : champion.name
                                 }
-                            }}
-                        >
+                                onClick={() => {
+                                    if (isLegal) {
+                                        commitChampion(champion.id);
+                                    }
+                                }}
+                            >
                             <ChampionIcon
                                 name={champion.name}
                                 ddKey={champion.ddKey}
@@ -312,16 +345,17 @@ export function ChampionPicker({
                   {statusTag}
                 </span>
                             )}
-                        </button>
+                            </button>
+                        </li>
                     );
                 })}
+            </ul>
 
-                {enriched.length === 0 && (
-                    <div className={styles['emptyState']}>
-                        No champions match &ldquo;{query}&rdquo; in this role filter.
-                    </div>
-                )}
-            </div>
+            {enriched.length === 0 && (
+                <div className={styles['emptyState']}>
+                    No champions match &ldquo;{query}&rdquo; in this role filter.
+                </div>
+            )}
         </section>
     );
 }
