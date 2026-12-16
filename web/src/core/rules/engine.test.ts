@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   DraftRuleError,
   PRO_ORDER,
+  PRO_ORDER_RED_FIRST,
   ROLE_LABELS,
   ROLE_ORDER,
   SERIES_LIMITS,
   applyAction,
+  canChangeFirstSelection,
   canFinishGame,
   canRedo,
   canUndo,
@@ -13,6 +15,7 @@ import {
   currentGame,
   currentStep,
   deserializeSeries,
+  draftOrderFor,
   finishGame,
   isSeriesComplete,
   legalActions,
@@ -22,9 +25,10 @@ import {
   remainingPool,
   serializeSeries,
   seriesScore,
+  setGameFirstSelection,
   undo,
 } from './index.ts';
-import type { PlayerComfort, SeriesConfig, SeriesState, Side } from './index.ts';
+import type { PlayerComfort, SeriesConfig, SeriesFormat, SeriesState, Side } from './index.ts';
 
 function makePool(count: number): readonly string[] {
   return Array.from({ length: count }, (_, idx) => `Champ${idx + 1}`);
@@ -766,10 +770,15 @@ describe('illegal action and invalid state rejections', () => {
 
     const finishedWithoutSeriesWinner: SeriesState = {
       ...base,
-      games: [{ gameNumber: 1, actions: [], winnerSide: 'blue', finished: true }],
+      games: [{ gameNumber: 1, firstSelection: 'blue', actions: [], winnerSide: 'blue', finished: true }],
     };
     expect(currentStep(finishedWithoutSeriesWinner)).toBeNull();
     expect(canFinishGame(finishedWithoutSeriesWinner)).toBe(false);
+    expect(canChangeFirstSelection(finishedWithoutSeriesWinner)).toBe(false);
+    expectRuleError(
+      () => setGameFirstSelection(finishedWithoutSeriesWinner, 'red'),
+      'FIRST_SELECTION_LOCKED',
+    );
 
     const badCursor: SeriesState = {
       ...base,
@@ -777,5 +786,350 @@ describe('illegal action and invalid state rejections', () => {
       cursor: 2,
     };
     expectRuleError(() => undo(badCursor), 'INVALID_STATE');
+  });
+});
+
+describe('2026 firstSelection support (red-first order, per-game config, undo/redo, serialization)', () => {
+  it('swaps all 20 steps across all 4 phases when firstSelection is red', () => {
+    expect(draftOrderFor()).toBe(PRO_ORDER);
+    expect(draftOrderFor('blue')).toBe(PRO_ORDER);
+    expect(draftOrderFor('red')).toBe(PRO_ORDER_RED_FIRST);
+    expect(PRO_ORDER_RED_FIRST).toHaveLength(20);
+    expect(PRO_ORDER_RED_FIRST.map((s) => s.index)).toEqual(
+      Array.from({ length: 20 }, (_, i) => i),
+    );
+
+    // Ban phase 1: R1, B1, R2, B2, R3, B3
+    const ban1 = PRO_ORDER_RED_FIRST.slice(0, 6);
+    expect(ban1.every((s) => s.phase === 'ban1' && s.kind === 'ban')).toBe(true);
+    expect(ban1.map((s) => `${s.side[0]?.toUpperCase()}${s.slot}`)).toEqual([
+      'R1',
+      'B1',
+      'R2',
+      'B2',
+      'R3',
+      'B3',
+    ]);
+
+    // Pick phase 1: R1, B1, B2, R2, R3, B3
+    const pick1 = PRO_ORDER_RED_FIRST.slice(6, 12);
+    expect(pick1.every((s) => s.phase === 'pick1' && s.kind === 'pick')).toBe(true);
+    expect(pick1.map((s) => `${s.side[0]?.toUpperCase()}${s.slot}`)).toEqual([
+      'R1',
+      'B1',
+      'B2',
+      'R2',
+      'R3',
+      'B3',
+    ]);
+
+    // Ban phase 2: B4, R4, B5, R5 (blue = non-first side bans first in phase 2)
+    const ban2 = PRO_ORDER_RED_FIRST.slice(12, 16);
+    expect(ban2.every((s) => s.phase === 'ban2' && s.kind === 'ban')).toBe(true);
+    expect(ban2.map((s) => `${s.side[0]?.toUpperCase()}${s.slot}`)).toEqual([
+      'B4',
+      'R4',
+      'B5',
+      'R5',
+    ]);
+
+    // Pick phase 2: B4, R4, R5, B5
+    const pick2 = PRO_ORDER_RED_FIRST.slice(16, 20);
+    expect(pick2.every((s) => s.phase === 'pick2' && s.kind === 'pick')).toBe(true);
+    expect(pick2.map((s) => `${s.side[0]?.toUpperCase()}${s.slot}`)).toEqual([
+      'B4',
+      'R4',
+      'R5',
+      'B5',
+    ]);
+  });
+
+  it('supports firstSelection red on bo1, bo3, and bo5 and applies swapped sides to DraftActions', () => {
+    const pool = makePool(30);
+    const formats: readonly SeriesFormat[] = ['bo1', 'bo3', 'bo5'];
+    for (const format of formats) {
+      let state = createSeries({
+        format,
+        variant: 'global',
+        blueTeam: 'Cloud9 Kia',
+        redTeam: 'LYON',
+        championPool: pool,
+        firstSelection: 'red',
+      });
+      expect(state.initialFirstSelection).toBe('red');
+      expect(currentGame(state).firstSelection).toBe('red');
+      expect(currentStep(state)).toEqual({
+        index: 0,
+        phase: 'ban1',
+        kind: 'ban',
+        side: 'red',
+        slot: 1,
+      });
+
+      state = draftFullGame(state, pool.slice(0, 20));
+      const actions = currentGame(state).actions;
+      expect(actions).toHaveLength(20);
+      expect(actions.map((a) => `${a.kind[0]}:${a.side[0]}${a.slot}`)).toEqual([
+        'b:r1',
+        'b:b1',
+        'b:r2',
+        'b:b2',
+        'b:r3',
+        'b:b3',
+        'p:r1',
+        'p:b1',
+        'p:b2',
+        'p:r2',
+        'p:r3',
+        'p:b3',
+        'b:b4',
+        'b:r4',
+        'b:b5',
+        'b:r5',
+        'p:b4',
+        'p:r4',
+        'p:r5',
+        'p:b5',
+      ]);
+    }
+  });
+
+  it('allows changing firstSelection before action 1, locks it after action 1, and inherits value into next game', () => {
+    const pool = makePool(50);
+    let state = createSeries({
+      format: 'bo5',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'LYON',
+      championPool: pool,
+    });
+
+    expect(currentGame(state).firstSelection).toBe('blue');
+    expect(canChangeFirstSelection(state)).toBe(true);
+
+    // No-op when setting to same value does not push a redundant history event
+    const same = setGameFirstSelection(state, 'blue');
+    expect(same).toBe(state);
+    expect(canUndo(same)).toBe(false);
+
+    // Toggle to red before action 1
+    state = setGameFirstSelection(state, 'red');
+    expect(currentGame(state).firstSelection).toBe('red');
+    expect(currentStep(state)?.side).toBe('red');
+    expect(canUndo(state)).toBe(true);
+
+    // Apply action 1 -> firstSelection is now locked
+    state = applyAction(state, 'Champ1');
+    expect(canChangeFirstSelection(state)).toBe(false);
+    expect(currentGame(state).actions[0]?.side).toBe('red');
+    expectRuleError(() => setGameFirstSelection(state, 'blue'), 'FIRST_SELECTION_LOCKED');
+
+    // Finish G1 -> G2 inherits G1's firstSelection ('red') by default
+    state = draftFullGame(state, pool.slice(1, 20));
+    state = finishGame(state, 'blue');
+    expect(currentGame(state).gameNumber).toBe(2);
+    expect(currentGame(state).firstSelection).toBe('red');
+    expect(canChangeFirstSelection(state)).toBe(true);
+
+    // Finish G2 with explicit nextFirstSelection override -> G3 uses 'blue'
+    state = draftFullGame(state, pick20Legal(state));
+    state = finishGame(state, 'red', 'blue');
+    expect(currentGame(state).gameNumber).toBe(3);
+    expect(currentGame(state).firstSelection).toBe('blue');
+    expect(currentStep(state)?.side).toBe('blue');
+
+    // Finish series (bo1) -> canChangeFirstSelection false and setGameFirstSelection throws SERIES_COMPLETE
+    const bo1 = finishGame(
+      draftFullGame(
+        createSeries({
+          format: 'bo1',
+          variant: 'none',
+          blueTeam: 'Cloud9 Kia',
+          redTeam: 'LYON',
+          championPool: pool,
+        }),
+        pool.slice(0, 20),
+      ),
+      'blue',
+    );
+    expect(canChangeFirstSelection(bo1)).toBe(false);
+    expectRuleError(() => setGameFirstSelection(bo1, 'red'), 'SERIES_COMPLETE');
+  });
+
+  it('tracks team-variant lockouts accurately under red-first and mixed firstSelection games', () => {
+    const pool = makePool(50);
+    let state = createSeries({
+      format: 'bo3',
+      variant: 'team',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'LYON',
+      championPool: pool,
+      firstSelection: 'red',
+    });
+
+    // In red-first G1: index 6 is Red Pick 1 (Champ7), index 7 is Blue Pick 1 (Champ8)
+    state = draftFullGame(state, pool.slice(0, 20));
+    state = finishGame(state, 'red', 'blue');
+
+    // G2 is blue-first: skip Ban Phase 1 (indices 0..5)
+    state = draftFullGame(state, pool.slice(20, 26));
+
+    // Index 6 is Blue Pick 1:
+    // - Champ7 was picked by Red in G1 -> legal for Blue in G2!
+    // - Champ8 was picked by Blue in G1 -> locked out for Blue in G2!
+    expect(currentStep(state)?.side).toBe('blue');
+    expect(lockoutReason(state, 'Champ7')).toBeNull();
+    expect(lockoutReason(state, 'Champ8')).toEqual({
+      gameNumber: 1,
+      teamSide: 'blue',
+      teamName: 'Cloud9 Kia',
+    });
+    expectRuleError(() => applyAction(state, 'Champ8'), 'LOCKED_OUT');
+  });
+
+  it('undoes and redoes mixed firstSelection toggles across games with full fidelity', () => {
+    const pool = makePool(60);
+    let state = createSeries({
+      format: 'bo5',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'LYON',
+      championPool: pool,
+      firstSelection: 'blue',
+    });
+
+    // G1: switch to red, draft all 20, finish G1 (G2 inherits red)
+    state = setGameFirstSelection(state, 'red');
+    state = draftFullGame(state, pool.slice(0, 20));
+    state = finishGame(state, 'blue');
+    expect(currentGame(state).firstSelection).toBe('red');
+
+    // G2: switch to blue, draft action 1
+    const g2RedBeforeToggle = state;
+    state = setGameFirstSelection(state, 'blue');
+    const g2BlueBeforeAction = state;
+    const g2FirstLegal = legalActions(state)[0];
+    if (g2FirstLegal === undefined) {
+      throw new Error('Expected legal champion in G2');
+    }
+    state = applyAction(state, g2FirstLegal);
+    const g2BlueAfterAction = state;
+
+    expect(currentGame(state).actions[0]?.side).toBe('blue');
+
+    // Undo G2 action 1 -> G2 blue-first, 0 actions, editable again
+    const u1 = undo(state);
+    expect(u1).toEqual({ ...g2BlueBeforeAction, events: state.events, cursor: state.cursor - 1 });
+    expect(canChangeFirstSelection(u1)).toBe(true);
+    expect(currentGame(u1).firstSelection).toBe('blue');
+
+    // Undo G2 firstSelection toggle -> G2 back to inherited red-first
+    const u2 = undo(u1);
+    expect(u2).toEqual({ ...g2RedBeforeToggle, events: state.events, cursor: state.cursor - 2 });
+    expect(currentGame(u2).firstSelection).toBe('red');
+    expect(currentStep(u2)?.side).toBe('red');
+
+    // Undo across game boundary -> back to unfinished G1 (red-first, 20 actions)
+    const u3 = undo(u2);
+    expect(currentGame(u3).gameNumber).toBe(1);
+    expect(currentGame(u3).firstSelection).toBe('red');
+    expect(currentGame(u3).actions).toHaveLength(20);
+    expect(canChangeFirstSelection(u3)).toBe(false);
+
+    // Redo all 3 steps -> exact match with g2BlueAfterAction
+    const r3 = redo(redo(redo(u3)));
+    expect(r3).toEqual(g2BlueAfterAction);
+  });
+
+  it('round-trips mixed firstSelection states and defaults older saved JSON without initialFirstSelection to blue', () => {
+    const pool = makePool(50);
+    let state = createSeries({
+      format: 'bo5',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'LYON',
+      championPool: pool,
+      firstSelection: 'red',
+    });
+    state = draftFullGame(state, pool.slice(0, 20));
+    state = finishGame(state, 'red', 'blue');
+    state = setGameFirstSelection(state, 'red');
+    state = setGameFirstSelection(state, 'blue');
+    const firstG2Champ = legalActions(state)[0] ?? 'Champ21';
+    state = applyAction(state, firstG2Champ);
+
+    const json = serializeSeries(state);
+    const restored = deserializeSeries(json);
+    expect(restored).toEqual(state);
+    expect(restored.initialFirstSelection).toBe('red');
+    expect(restored.games[0]?.firstSelection).toBe('red');
+    expect(restored.games[1]?.firstSelection).toBe('blue');
+
+    // Older saved state: no initialFirstSelection field, no nextFirstSelection on finishGame
+    const legacyPayload = JSON.stringify({
+      format: 'bo3',
+      variant: 'global',
+      blueTeam: 'Cloud9 Kia',
+      redTeam: 'LYON',
+      championPool: pool,
+      events: [
+        ...pool.slice(0, 20).map((championId) => ({ type: 'action', championId })),
+        { type: 'finishGame', winnerSide: 'blue' },
+      ],
+      cursor: 21,
+    });
+    const legacyRestored = deserializeSeries(legacyPayload);
+    expect(legacyRestored.initialFirstSelection).toBe('blue');
+    expect(legacyRestored.games[0]?.firstSelection).toBe('blue');
+    expect(legacyRestored.games[0]?.actions[0]?.side).toBe('blue');
+    expect(legacyRestored.games[1]?.firstSelection).toBe('blue');
+
+    // Reject invalid initialFirstSelection, invalid setFirstSelection, and invalid nextFirstSelection
+    expectRuleError(
+      () =>
+        deserializeSeries(
+          JSON.stringify({
+            format: 'bo5',
+            variant: 'global',
+            blueTeam: 'A',
+            redTeam: 'B',
+            initialFirstSelection: 'purple',
+            championPool: ['Azir'],
+            events: [],
+            cursor: 0,
+          }),
+        ),
+      'INVALID_STATE',
+    );
+    expectRuleError(
+      () =>
+        deserializeSeries(
+          JSON.stringify({
+            format: 'bo5',
+            variant: 'global',
+            blueTeam: 'A',
+            redTeam: 'B',
+            championPool: ['Azir'],
+            events: [{ type: 'setFirstSelection', firstSelection: 'green' }],
+            cursor: 1,
+          }),
+        ),
+      'INVALID_STATE',
+    );
+    expectRuleError(
+      () =>
+        deserializeSeries(
+          JSON.stringify({
+            format: 'bo5',
+            variant: 'global',
+            blueTeam: 'A',
+            redTeam: 'B',
+            championPool: ['Azir'],
+            events: [{ type: 'finishGame', winnerSide: 'blue', nextFirstSelection: 'invalid' }],
+            cursor: 1,
+          }),
+        ),
+      'INVALID_STATE',
+    );
   });
 });

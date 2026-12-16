@@ -5,6 +5,7 @@ import { NAV_ITEMS, parseHashToView } from './core/navigation.ts';
 import type { AppView } from './core/navigation.ts';
 import { useDraftStore } from './store/draftStore.ts';
 import { DraftView } from './views/draft/DraftView.tsx';
+import { ScoutView } from './views/scout/ScoutView.tsx';
 import styles from './App.module.css';
 
 export function App() {
@@ -49,6 +50,10 @@ export function App() {
       <main id="main-content" className={styles['main']}>
         {activeView === 'draft' || activeNavItem === undefined ? (
           <DraftView />
+        ) : activeView === 'scout' ? (
+          <ScoutView key="scout" defaultSelfScout={false} />
+        ) : activeView === 'self-scout' ? (
+          <ScoutView key="self-scout" defaultSelfScout={true} />
         ) : (
           <ComingSoonPanel
             item={activeNavItem}

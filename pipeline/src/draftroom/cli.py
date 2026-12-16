@@ -13,10 +13,19 @@ from draftroom.config import (
     resolve_db_path,
     resolve_ddragon_dir,
     resolve_export_dir,
+    resolve_parity_fixture_path,
+    resolve_train_report_path,
 )
 from draftroom.ddragon import format_ddragon_summary, run_ddragon
 from draftroom.export import DEFAULT_DEMO_SERIES_ID, format_export_summary, run_export
 from draftroom.ingest import run_ingest
+from draftroom.train import (
+    DEFAULT_BOOTSTRAP_B,
+    DEFAULT_RANDOM_SEED,
+    ModelSanityGateError,
+    format_train_report,
+    run_train,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -117,7 +126,46 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional explicit Data Dragon version to fetch (default: latest).",
     )
 
-    sub.add_parser("train", help="Train win probability model (not implemented yet).")
+    p_train = sub.add_parser(
+        "train",
+        help="Train calibrated win probability model with bootstrap uncertainty.",
+    )
+    p_train.add_argument(
+        "--db",
+        type=str,
+        default=None,
+        help="Path to DuckDB file (default: pipeline/.data/draftroom.duckdb).",
+    )
+    p_train.add_argument(
+        "--report",
+        type=str,
+        default=None,
+        help="Path to JSON training report (default: "
+             "pipeline/.data/train-report.json).",
+    )
+    p_train.add_argument(
+        "--parity",
+        type=str,
+        default=None,
+        help="Path to browser parity fixture JSON.",
+    )
+    p_train.add_argument(
+        "--no-parity",
+        action="store_true",
+        help="Skip writing web/src/core/winmodel/__fixtures__/parity.json.",
+    )
+    p_train.add_argument(
+        "--bootstrap",
+        type=int,
+        default=DEFAULT_BOOTSTRAP_B,
+        help=f"Number of bootstrap ensemble members (default: {DEFAULT_BOOTSTRAP_B}).",
+    )
+    p_train.add_argument(
+        "--seed",
+        type=int,
+        default=DEFAULT_RANDOM_SEED,
+        help=f"Random seed for bootstrap resampling (default: {DEFAULT_RANDOM_SEED}).",
+    )
 
     p_export = sub.add_parser(
         "export",
@@ -215,7 +263,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "train":
-        print("not implemented yet")
+        db_path = resolve_db_path(args.db)
+        report_path = resolve_train_report_path(args.report)
+        parity_path = None if args.no_parity else resolve_parity_fixture_path(
+            args.parity,
+        )
+        try:
+            summary = run_train(
+                db_path=db_path,
+                report_path=report_path,
+                parity_path=parity_path,
+                bootstrap_b=max(1, args.bootstrap),
+                seed=args.seed,
+            )
+        except ModelSanityGateError as exc:
+            print(f"ERROR: Win model sanity gate failed: {exc}", file=sys.stderr)
+            return 2
+        print(format_train_report(summary))
         return 0
 
     parser.print_help()

@@ -41,6 +41,8 @@ EXPORT_ALLOWLIST: frozenset[str] = frozenset({
     # Allowed by docs/data-policy.md for stage-3 model exports:
     "elo.json",
     "model.json",
+    "champ_strength.json",
+    "matchups.json",
 })
 
 BANNED_EXPORT_KEYS: frozenset[str] = frozenset({
@@ -1081,6 +1083,101 @@ def validate_export_directory(
     return sizes
 
 
+def _export_win_model_artifacts(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
+    """Export trained win-model artifacts from DuckDB when training tables exist."""
+    required = {
+        "win_model_artifacts",
+        "team_elo_final",
+        "champ_strength_agg",
+        "role_matchups_agg",
+    }
+    if not all(_table_exists(con, name) for name in required):
+        return {}
+
+    row = con.execute(
+        "SELECT payload_json FROM win_model_artifacts WHERE artifact_key = "
+        "'model_json'",
+    ).fetchone()
+    if row is None or not row[0]:
+        return {}
+    model_payload = json.loads(str(row[0]))
+
+    elo_payload: dict[str, dict[str, Any]] = {}
+    for tid, elo_val, games_n, last_played in con.execute(
+            """
+            SELECT team_id, elo, games, last_played
+            FROM team_elo_final
+            ORDER BY team_id
+            """,
+    ).fetchall():
+        elo_payload[str(tid)] = {
+            "elo": float(elo_val),
+            "games": int(games_n),
+            "lastPlayed": str(last_played),
+        }
+
+    by_patch: dict[str, dict[str, list[int]]] = defaultdict(dict)
+    by_season: dict[str, dict[str, list[int]]] = defaultdict(dict)
+    overall: dict[str, list[int]] = {}
+    for scope, window_key, cid, games_n, wins_n in con.execute(
+            """
+            SELECT scope, window_key, champion_id, games, wins
+            FROM champ_strength_agg
+            ORDER BY scope, window_key, champion_id
+            """,
+    ).fetchall():
+        scope_s = str(scope)
+        win_s = str(window_key)
+        cid_s = str(cid)
+        pair = [int(games_n), int(wins_n)]
+        if scope_s == "patch":
+            by_patch[win_s][cid_s] = pair
+        elif scope_s == "season":
+            by_season[win_s][cid_s] = pair
+        elif scope_s == "all":
+            overall[cid_s] = pair
+
+    constants = model_payload.get("constants", {})
+    champ_strength_payload: dict[str, Any] = {
+        "minPatchGames": int(constants.get("champPatchMinGames", 30)),
+        "shrinkageK": int(constants.get("champStrengthK", 20)),
+        "byPatch": dict(by_patch),
+        "bySeason": dict(by_season),
+        "overall": overall,
+    }
+
+    by_role: dict[str, dict[str, list[int]]] = {
+        "top": {},
+        "jungle": {},
+        "mid": {},
+        "bot": {},
+        "support": {},
+    }
+    for role, ca, cb, games_n, wins_a in con.execute(
+            """
+            SELECT role, champ_a, champ_b, games, wins_a
+            FROM role_matchups_agg
+            ORDER BY role, champ_a, champ_b
+            """,
+    ).fetchall():
+        role_s = str(role)
+        if role_s in by_role:
+            by_role[role_s][f"{ca}|{cb}"] = [int(games_n), int(wins_a)]
+
+    matchups_payload: dict[str, Any] = {
+        "minGames": int(constants.get("matchupMinGames", 3)),
+        "shrinkageK": int(constants.get("matchupK", 10)),
+        "byRole": by_role,
+    }
+
+    return {
+        "model.json": model_payload,
+        "elo.json": elo_payload,
+        "champ_strength.json": champ_strength_payload,
+        "matchups.json": matchups_payload,
+    }
+
+
 def run_export(
     *,
     data_dir: Path,
@@ -1146,11 +1243,12 @@ def run_export(
         fearless_findings: list[dict[str, Any]] = []
         if _table_exists(con, "fearless_check"):
             for lg, yr, sn, same_r, opp_r, late_p in con.execute(
-                """
-                SELECT league, year, series_n, same_team_reuse_picks, opp_team_reuse_picks, total_late_picks
-                FROM fearless_check
-                ORDER BY year, league
-                """,
+                    """
+                    SELECT league, year, series_n, same_team_reuse_picks, 
+                        opp_team_reuse_picks, total_late_picks
+                    FROM fearless_check
+                    ORDER BY year, league
+                    """,
             ).fetchall():
                 fearless_findings.append({
                     "league": str(lg),
@@ -1170,6 +1268,8 @@ def run_export(
                     "SELECT key, value FROM rules_findings ORDER BY key",
                 ).fetchall()
             }
+
+        win_model_exports = _export_win_model_artifacts(con)
     finally:
         con.close()
 
@@ -1187,6 +1287,7 @@ def run_export(
         "team_champ.json": team_champ,
         "teams.json": teams,
     }
+    payloads.update(win_model_exports)
     if demo_payload is not None:
         payloads["demo_series.json"] = demo_payload
 
@@ -1231,10 +1332,10 @@ def run_export(
         "generatedAt": datetime.now(timezone.utc).replace(
             microsecond=0,
         ).isoformat().replace("+00:00", "Z"),
-    "lcs2026FearlessVariant": rules_findings.get(
-        "lcs_2026_fearless_variant",
-        "global",
-    ),
+        "lcs2026FearlessVariant": rules_findings.get(
+            "lcs_2026_fearless_variant",
+            "global",
+        ),
         "patchWindows": meta_windows,
         "pruned": pruned,
         "prunedRows": int(pruned_rows),

@@ -4,6 +4,66 @@ Every headless Junie run is logged here: date, task, model, session, files chang
 Prompt texts and per-prompt token and cost logs live in `~/.junie/logs/log-prompt-*.log` on the VM;
 run JSON (sessionId, result, changes, llmUsage) is captured per run in `~/.capy/work/runs/`.
 
+## 2026-12-16 03:34 UTC - T4: win probability model - PASS (verify at wave end)
+
+- Model: gemini-4-neon, effort high. Session `session-261216-030936-1sek`. $4.4199 Neon
+  (52 calls, 347,209 in / 128,233 out) + $0.034 helpers. No Anthropic.
+- Delivered: `draftroom train` (chronological decayed Elo K=24 half-life 180d with pre-game rating storage,
+  champion strength k=20, player comfort k=8 half-life 120d, DD composition tags, role matchup edge k=10,
+  fearless comfort context, 80/20 TIME split, inner-slice C selection C=0.03, B=24 bootstrap L2 logistic
+  ensemble with per-member Platt calibration, sanity gates), model.json 20.4 KB + elo/champ_strength/
+  matchups exports (total 6.88 MB, policy tests extended), pure TS browser winmodel with 12-case parity
+  < 1e-6 and < 2ms inference, feature-detecting loader, selectWinProbability selector.
+- Reported holdout (339 games, 2026-02-17..2026-10-13): full draft Acc 0.6814, LogLoss 0.6225, Brier 0.2151,
+  ECE 0.0618, CalSlope 1.1471; 5-pick prefix LogLoss 0.6347; Elo-only baseline Acc 0.6932, LogLoss 0.6271.
+  Honest read: Elo dominates; draft features add a small logloss gain, accuracy slightly below baseline.
+  Methodology must say exactly this. Gates passed (logloss < 0.68, slope in range).
+- pytest 39 passed; web tests 72 passed per report; PyCharm MCP lint + reformat used.
+
+## 2026-12-16 03:27 UTC - T5a: first selection + win bar wiring + real replay - PASS (verify at wave end)
+
+- Model: gemini-4-neon, effort high. Session `session-261216-030949-kmyl`. $3.5117 Neon
+  (41 calls, 417,324 in / 86,247 out) + $0.0209 helpers. No Anthropic.
+- Delivered: per-game firstSelection in the engine (red-first order table, setGameFirstSelection,
+  canChangeFirstSelection, inheritance into new games, old saves default blue), segmented Blue/Red control
+  locked after action 1, series strip with first-selection labels, C9-perspective win bar with band +
+  signed delta chip + feature-detected model bridge, Replay mode for demo series 3000378 (prev/next/auto
+  1.5s, Space/arrows, real winners, per-game side swap, cumulative lockouts, sandbox restore).
+- Reported: lint clean, 63 Vitest green (100% rules branch coverage held), build green, 6/6 draft e2e.
+- Resolves review R2 finding 2 (firstSelection contract gap).
+
+## 2026-12-16 03:26 UTC - T6: opponent scout + self-scout - PASS (verify at wave end)
+
+- Model: gemini-4-neon, effort high. Session `session-261216-030949-1893`. $4.0332 Neon
+  (35 calls, 563,032 in / 103,104 out) + $0.0278 helpers. No Anthropic.
+- Delivered: pure selectors in core/scout (slice-dedup ban patterns, phase-2 target bans, first-pick
+  priority, shrunk comfort pools, flex distributions, fearless shift movers + Bo5 pool-depth curves,
+  two judge summary cards), shared UI atoms (StatBadge, RecencyIndicator, WilsonBar SVG, RoleBadge),
+  ScoutView with self-scout toggle and patch/event/side/bucket filters, aria-sort tables, low-sample
+  badges, mounted #scout and #self-scout tabs only in App.tsx.
+- Reported: lint green, 63/63 Vitest (scout 96.7% stmts / 85.0% branches), 8/8 Playwright incl. LYON and
+  C9 self-scout on live data with zero console errors. Conductor re-verification happens when the whole
+  wave lands (parallel tasks share the tree; final acceptance is mine).
+
+## 2026-12-16 03:20 UTC - Review R2: Junie --review on milestone 2 diff - CHANGES REQUESTED (triaged)
+
+- First `--review` run (idea.md requirement), on the frozen diff c7900d1..c9d3494 (code only, exports and
+  lockfile excluded), session in `~/.capy/work/runs/review2.json`.
+- **Model disclosure:** `--review` runs Junie's internal reviewer, which ignores `--model` for the review
+  agent: usage shows claude-sonnet-5-5 (70 calls, $1.8861) + claude-haiku-5-5 (27 calls, $0.0051) alongside
+  gemini-4-neon (13 calls, $0.9431) and helpers ($0.0353). Total $2.8696. `--model` only sets the primary
+  agent ("Model to use for the primary agent" in --help) and there is no reviewer-model flag or setting.
+  This was Junie's built-in choice, not a conductor selection; the owner's no-Anthropic rule means later
+  reviews run as normal Junie tasks on gemini-4-neon with a reviewer prompt instead of `--review`.
+- Verdict: strictness clean (zero assertions, zero em dashes), Wilson/decay math sound, engine order and
+  undo/redo correct, columnar contract matches. 23 findings: 4 high, 12 medium, 7 low.
+- Conductor verification: I re-read the code for the two central highs and both are real:
+  how_to_win G2 cohorts overlap (after_pick games counted inside unavail; null winner counted as loss),
+  and prune merge drops the games/rwGames accumulators (dormant this export, wrong when pruning fires).
+- Disposition: firstSelection high is already being built by T5a. Two fix tasks staged (R2a pipeline:
+  findings 1,3,4,5,6,9,16,17,18,19,20,23; R2b web: 7,8,9,10,11,12,13,14,15,21,22), launched after the
+  T4/T5a/T6 wave lands to avoid concurrent edits to the same files. Lows are cheap and included.
+
 ## 2026-12-16 03:07 UTC - T3b: live-data integration fix - PASS
 
 - Found during my integration check: the app rendered the dev fixture even with real exports present.

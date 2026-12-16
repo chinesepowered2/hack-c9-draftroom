@@ -1,6 +1,7 @@
 export {
   DraftRuleError,
   applyAction,
+  canChangeFirstSelection,
   canFinishGame,
   canRedo,
   canUndo,
@@ -17,10 +18,18 @@ export {
   remainingPool,
   serializeSeries,
   seriesScore,
+  setGameFirstSelection,
   undo,
 } from './engine.ts';
 
-export { PRO_ORDER, ROLE_LABELS, ROLE_ORDER, SERIES_LIMITS } from './order.ts';
+export {
+  PRO_ORDER,
+  PRO_ORDER_RED_FIRST,
+  ROLE_LABELS,
+  ROLE_ORDER,
+  SERIES_LIMITS,
+  draftOrderFor,
+} from './order.ts';
 
 export type {
   ActionKind,

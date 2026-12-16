@@ -50,17 +50,24 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
 }
 
 .gamePill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 4px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
   background: var(--bg-input);
   font-size: 12px;
+}
+
+.gameMeta {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .gameCurrent {
@@ -103,6 +110,78 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.firstSelectionControl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+}
+
+.firstSelLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+
+.segBtn {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: background 120ms ease, opacity 120ms ease;
+}
+
+.segBtn + .segBtn {
+  border-left: 1px solid var(--border-strong);
+}
+
+.segBtn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  opacity: 0.9;
+}
+
+.segBtnActiveBlue {
+  background: var(--blue-bg);
+  opacity: 1;
+}
+
+.segBtnActiveRed {
+  background: var(--red-bg);
+  opacity: 1;
+}
+
+.segBtn:disabled {
+  cursor: not-allowed;
+}
+
+.segBtn:disabled:not(.segBtnActiveBlue):not(.segBtnActiveRed) {
+  opacity: 0.3;
+}
+
+.lockHint {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
 }
 
 .finishGroup,

@@ -59,6 +59,19 @@
   font-weight: 500;
 }
 
+.c9ProbValue {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c9-blue);
+}
+
+.bandRange {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
 .statusMuted {
   color: var(--text-muted);
   font-style: italic;
@@ -103,12 +116,23 @@
 
 .blueFill {
   height: 100%;
-  background: var(--blue-accent);
-  transition: width 300ms ease;
+  background: var(--c9-blue);
+  transition: width 200ms ease-out;
 }
 
 .unloadedFill {
   background: linear-gradient(90deg, rgba(46, 168, 255, 0.45), rgba(46, 168, 255, 0.28));
+}
+
+.bandOverlay {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(241, 245, 249, 0.22);
+  border-left: 1px solid rgba(241, 245, 249, 0.45);
+  border-right: 1px solid rgba(241, 245, 249, 0.45);
+  pointer-events: none;
+  transition: left 200ms ease-out, width 200ms ease-out;
 }
 
 .midline {

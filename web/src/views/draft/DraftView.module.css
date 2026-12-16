@@ -7,6 +7,66 @@
   gap: 10px;
 }
 
+.viewHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.viewHeaderTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modeTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.viewSub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.replayPicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.replayPickerLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.replaySelect {
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--c9-blue);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.replaySelect:hover {
+  background: var(--bg-elevated);
+}
+
 .workspace {
   display: grid;
   grid-template-columns: 290px minmax(0, 1fr) 290px;

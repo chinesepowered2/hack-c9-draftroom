@@ -5,10 +5,8 @@
 Air CLI is installed and waiting. Junie already runs with `JUNIE_API_KEY`, so this only unlocks Air routing,
 `air limit` quota checks and `air gateway log` evidence.
 
-Current login URL (valid only while the login process is alive, started 2026-12-16 01:49 UTC, expires in
-about 25 minutes or once used):
-
-https://oauth.account.jetbrains.com/oauth2/auth?client_id=central-cli&code_challenge=NWMyP14pRZVM0NaBkJF0iosMAyyHszIUfGNL8S-vLqI&code_challenge_method=S256&redirect_uri=http%3A%2F%2F127.0.0.1%3A19515%2Fcallback&response_type=code&scope=openid+ai-access+jcp-user-management+offline_access+jba%3Ar_profile+jba%3Ar_ide_auth+jba%3Ar_assets+org-service&state=Q7Xn6a9Ojun11oKrn7hvlg
+The login URL issued at 01:49 UTC **expired unused at 02:14** (login processes live about 25 minutes).
+Say the word and I mint a fresh one in seconds; nothing else changes about the options below.
 
 The callback goes to `127.0.0.1:19515` **on this VM**, so a normal click in your own browser ends at a
 "connection refused" page. Three ways to complete it, pick one and tell me in chat:
@@ -55,6 +53,15 @@ setting) and I will verify the result.
 
 ## 5. Later: deploy + video URL
 
-When the app is ready I will write `docs/deploy.md`; you deploy `web/` to Vercel from it and send me the URL.
-I will then take the screenshots and record the demo video against the deployed site, and update README and
-docs with the URL. YouTube upload of `demo/video.mp4` is also yours (the file lands in a GitHub release).
+`docs/deploy.md` is ready. When I say the app is ready, you deploy `web/` to Vercel from it and send me the
+URL. I will then take the screenshots and record the demo video against the deployed site, and update README
+and docs with the URL. YouTube upload of `demo/video.mp4` is also yours (the file lands in a GitHub release).
+
+## 6. Junie --review uses a fixed internal Anthropic reviewer (informational)
+
+Your rule is Neon only, never Anthropic. One `--review` run (milestone 2, per idea.md's requirement) revealed
+that Junie's built-in review agent ignores `--model` and internally used claude-sonnet-5-5 ($1.89 of that
+run; disclosed in docs/junie-log.md and docs/air-usage.md). There is no flag or setting to change the
+reviewer model in Junie 26.12.2. All build work was and stays on gemini-4-neon; subsequent reviews run as
+normal Neon tasks with a reviewer prompt. If you want literal `--review` runs anyway, tell me and I will
+treat that as an explicit exception for the review agent only.

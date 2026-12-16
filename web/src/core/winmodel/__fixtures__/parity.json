@@ -1,0 +1,1437 @@
+{
+  "caseCount": 12,
+  "cases": [
+    {
+      "expectedFeatures": [
+        39.747987000000194,
+        1.0,
+        0.005263157894736836,
+        0.322131433767766,
+        0.009722557699835922,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        40.0,
+        40.0,
+        3.0,
+        4.0
+      ],
+      "expectedPrediction": {
+        "hi": 0.5955216455895904,
+        "lo": 0.5164667481134023,
+        "p": 0.5677772352794441
+      },
+      "id": "case_01",
+      "input": {
+        "bans": [
+          "28c76f65-a320-3efc-8dbf-f5ccd8f30078",
+          "5179b7c8-f751-3f66-b40d-6671d54aab37",
+          "b51404e9-0865-3237-90a7-9d8747f6bf30",
+          "3a52e342-5377-32b9-935f-b54a66688acd",
+          "019f1759-e612-7308-b507-a491cdafebfe",
+          "a0b6984e-e1ec-3e4c-a98d-34a6ba4aec9f"
+        ],
+        "bluePicks": [
+          {
+            "championId": "7552f226-fa3b-3053-b692-0dcdd9c79cf4",
+            "playerId": "23325",
+            "role": "top"
+          }
+        ],
+        "blueRoster": [
+          "23325",
+          "23109",
+          "21655",
+          "24153",
+          "23783"
+        ],
+        "blueTeamId": "47363",
+        "firstSelectionSide": "blue",
+        "gameNumber": 1,
+        "lockedOutChampions": [],
+        "patch": "16.17",
+        "redPicks": [],
+        "redRoster": [
+          "21565",
+          "22956",
+          "24165",
+          "23468",
+          "24843"
+        ],
+        "redTeamId": "47351"
+      },
+      "pickStep": 1
+    },
+    {
+      "expectedFeatures": [
+        21.105469000000085,
+        0.0,
+        -0.009981226533166455,
+        -0.0901065528496788,
+        0.007386776891763614,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        40.0,
+        39.0,
+        4.0,
+        3.0
+      ],
+      "expectedPrediction": {
+        "hi": 0.6406830913610112,
+        "lo": 0.47230711761697924,
+        "p": 0.5308006310368052
+      },
+      "id": "case_02",
+      "input": {
+        "bans": [
+          "e0e42b0a-7461-3143-b9a9-b70417c2384d",
+          "b51404e9-0865-3237-90a7-9d8747f6bf30",
+          "5179b7c8-f751-3f66-b40d-6671d54aab37",
+          "6bb5f68a-590f-320d-9757-74ef8d41277d",
+          "2318754b-1f27-3758-a5d7-d221fce0f02e",
+          "28c76f65-a320-3efc-8dbf-f5ccd8f30078"
+        ],
+        "bluePicks": [
+          {
+            "championId": "13af2c2a-1e39-3d26-a475-a9da5267b863",
+            "playerId": "26096",
+            "role": "support"
+          }
+        ],
+        "blueRoster": [
+          "26096",
+          "23229",
+          "25938",
+          "21022",
+          "20726"
+        ],
+        "blueTeamId": "52416",
+        "firstSelectionSide": "red",
+        "gameNumber": 1,
+        "lockedOutChampions": [],
+        "patch": "16.17",
+        "redPicks": [
+          {
+            "championId": "3a52e342-5377-32b9-935f-b54a66688acd",
+            "playerId": "21485",
+            "role": "bot"
+          }
+        ],
+        "redRoster": [
+          "21485",
+          "23956",
+          "20705",
+          "27369",
+          "21777"
+        ],
+        "redTeamId": "20484"
+      },
+      "pickStep": 2
+    },
+    {
+      "expectedFeatures": [
+        49.36840899999993,
+        1.0,
+        0.00888888888888889,
+        -0.1345684854439162,
+        -0.0321368780553137,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.9375,
+        0.0,
+        0.0,
+        -0.038461538461538436,
+        2.0,
+        32.0,
+        15.0,
+        4.0,
+        1.0
+      ],
+      "expectedPrediction": {
+        "hi": 0.7491174697465413,
+        "lo": 0.6516833158372494,
+        "p": 0.6979791881913552
+      },
+      "id": "case_03",
+      "input": {
+        "bans": [
+          "df57a4ea-3f1a-3e5f-9a38-4589c6966fde",
+          "a0cf8bf6-39d8-30fb-9dab-c1e8af747901",
+          "bbd16ab8-92ed-3f82-8748-b23c20eca335",
+          "28c76f65-a320-3efc-8dbf-f5ccd8f30078",
+          "019f1759-e612-7308-b507-a491cdafebfe",
+          "5179b7c8-f751-3f66-b40d-6671d54aab37"
+        ],
+        "bluePicks": [
+          {
+            "championId": "b51404e9-0865-3237-90a7-9d8747f6bf30",
+            "playerId": "21777",
+            "role": "mid"
+          }
+        ],
+        "blueRoster": [
+          "21777",
+          "23956",
+          "27369",
+          "21485",
+          "20705"
+        ],
+        "blueTeamId": "20484",
+        "firstSelectionSide": "blue",
+        "gameNumber": 2,
+        "lockedOutChampions": [
+          "13af2c2a-1e39-3d26-a475-a9da5267b863",
+          "159758c6-e12b-32cc-8b30-a3eec29d655c",
+          "2318754b-1f27-3758-a5d7-d221fce0f02e",
+          "3a52e342-5377-32b9-935f-b54a66688acd",
+          "40cc8559-a028-35a5-a6dd-5e48c4601d66",
+          "642972b0-ab79-3cac-812a-29cfbdb6526a",
+          "8708d312-6987-35a9-90a5-db14b14babac",
+          "9530371e-3e7d-3e74-a17d-aa5ac56abf85",
+          "e680cccf-8234-39c7-979f-4b749909b65a",
+          "fa136dcc-94b9-35e2-aaff-cc4c2c46f7a3"
+        ],
+        "patch": "16.17",
+        "redPicks": [
+          {
+            "championId": "a6ba29b1-2523-38e5-9a2c-69a35156f2df",
+            "playerId": "21351",
+            "role": "mid"
+          },
+          {
+            "championId": "5748a92e-ed31-3fbf-854d-a37923f7c7ae",
+            "playerId": "175545",
+            "role": "bot"
+          }
+        ],
+        "redRoster": [
+          "21351",
+          "175545",
+          "26269",
+          "23443",
+          "51806"
+        ],
+        "redTeamId": "46113"
+      },
+      "pickStep": 3
+    },
+    {
+      "expectedFeatures": [
+        21.105469000000085,
+        0.0,
+        -0.007375049193231009,
+        0.3345687487991332,
+        0.0316987858225675,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.9750692520775623,
+        0.19,
+        0.0,
+        0.0,
+        0.0,
+        2.0,
+        32.0,
+        29.0,
+        4.0,
+        2.0
+      ],
+      "expectedPrediction": {
+        "hi": 0.6759084557930656,
+        "lo": 0.49422219635659886,
+        "p": 0.5601387748078465
+      },
+      "id": "case_04",
+      "input": {
+        "bans": [
+          "9b65df29-1753-3ea0-ab0f-6719b5c07fa7",
+          "b51404e9-0865-3237-90a7-9d8747f6bf30",
+          "fa136dcc-94b9-35e2-aaff-cc4c2c46f7a3",
+          "6bb5f68a-590f-320d-9757-74ef8d41277d",
+          "e0e42b0a-7461-3143-b9a9-b70417c2384d",
+          "5179b7c8-f751-3f66-b40d-6671d54aab37"
+        ],
+        "bluePicks": [
+          {
+            "championId": "2318754b-1f27-3758-a5d7-d221fce0f02e",
+            "playerId": "25938",
+            "role": "bot"
+          },
+          {
+            "championId": "e680cccf-8234-39c7-979f-4b749909b65a",
+            "playerId": "26096",
+            "role": "support"
+          }
+        ],
+        "blueRoster": [
+          "25938",
+          "26096",
+          "21022",
+          "23229",
+          "20726"
+        ],
+        "blueTeamId": "52416",
+        "firstSelectionSide": "red",
+        "gameNumber": 2,
+        "lockedOutChampions": [
+          "13af2c2a-1e39-3d26-a475-a9da5267b863",
+          "2bcecd67-6a8c-3c44-be6a-bd120bc1dcc5",
+          "3a52e342-5377-32b9-935f-b54a66688acd",
+          "5f69228a-cad9-3813-9d0b-31c455503d83",
+          "642972b0-ab79-3cac-812a-29cfbdb6526a",
+          "7552f226-fa3b-3053-b692-0dcdd9c79cf4",
+          "9530371e-3e7d-3e74-a17d-aa5ac56abf85",
+          "a493c24b-17f8-34e5-ba90-0bdb40523099",
+          "bbd16ab8-92ed-3f82-8748-b23c20eca335",
+          "d5da0bd8-00ea-3bc1-9ad9-09751d791b20"
+        ],
+        "patch": "16.17",
+        "redPicks": [
+          {
+            "championId": "28c76f65-a320-3efc-8dbf-f5ccd8f30078",
+            "playerId": "23956",
+            "role": "jungle"
+          },
+          {
+            "championId": "2db51c3e-7bf3-3ea4-94bd-aac8567b0df9",
+            "playerId": "21485",
+            "role": "bot"
+          }
+        ],
+        "redRoster": [
+          "23956",
+          "21485",
+          "20705",
+          "27369",
+          "21777"
+        ],
+        "redTeamId": "20484"
+      },
+      "pickStep": 4
+    },
+    {
+      "expectedFeatures": [
+        -21.105469000000085,
+        1.0,
+        0.03732058435651116,
+        0.11363330219563483,
+        -0.05959211019923597,
+        0.0,
+        0.0,
+        2.0,
+        1.0,
+        0.0,
+        3.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        1.0,
+        0.9417360285374552,
+        0.9750692520775623,
+        0.0,
+        0.0,
+        0.01315789473684209,
+        3.0,
+        27.0,
+        24.0,
+        4.0,
+        4.0
+      ],
+      "expectedPrediction": {
+        "hi": 0.4859671204009711,
+        "lo": 0.3600872446021272,
+        "p": 0.4241110952787013
+      },
+      "id": "case_05",
+      "input": {
+        "bans": [
+          "9b65df29-1753-3ea0-ab0f-6719b5c07fa7",
+          "b51404e9-0865-3237-90a7-9d8747f6bf30",
+          "a493c24b-17f8-34e5-ba90-0bdb40523099",
+          "28c76f65-a320-3efc-8dbf-f5ccd8f30078",
+          "bbd16ab8-92ed-3f82-8748-b23c20eca335",
+          "5f69228a-cad9-3813-9d0b-31c455503d83"
+        ],
+        "bluePicks": [
+          {
+            "championId": "8708d312-6987-35a9-90a5-db14b14babac",
+            "playerId": "21777",
+            "role": "mid"
+          },
+          {
+            "championId": "cdfefdba-3f62-3d3a-b20d-62e9d7a474e1",
+            "playerId": "21485",
+            "role": "bot"
+          },
+          {
+            "championId": "7889d995-c5bd-3d3a-a142-cbec510a328e",
+            "playerId": "20705",
+            "role": "support"
+          }
+        ],
+        "blueRoster": [
+          "21777",
+          "21485",
+          "20705",
+          "23956",
+          "27369"
+        ],
+        "blueTeamId": "20484",
+        "firstSelectionSide": "blue",
+        "gameNumber": 3,
+        "lockedOutChampions": [
+          "019f1759-e612-7308-b507-a491cdafebfe",
+          "16e85313-6510-315b-83f5-13f437b191c3",
+          "2318754b-1f27-3758-a5d7-d221fce0f02e",
+          "31360e91-4470-348a-9a2b-ce10e9a107b1",
+          "3a52e342-5377-32b9-935f-b54a66688acd",
+          "42ba3161-73e4-3370-b909-0cc4e30f4b79",
+          "5179b7c8-f751-3f66-b40d-6671d54aab37",
+          "5fb5f03b-af85-31e8-a476-bf7f73a4819a",
+          "642972b0-ab79-3cac-812a-29cfbdb6526a",
+          "6bb5f68a-590f-320d-9757-74ef8d41277d",
+          "6d94812f-ea1f-3460-80b7-c38518abb709",
+          "717061ba-4e85-30e1-9340-aef80368dfa0",
+          "7552f226-fa3b-3053-b692-0dcdd9c79cf4",
+          "9530371e-3e7d-3e74-a17d-aa5ac56abf85",
+          "a6ba29b1-2523-38e5-9a2c-69a35156f2df",
+          "d5df6ed8-d7a4-3964-a295-cde171d889ae",
+          "dbdf46d6-7941-3291-bfd7-aaf8bf553022",
+          "e0e42b0a-7461-3143-b9a9-b70417c2384d",
+          "e5eeaee9-eaa4-330f-85a1-e90230d9e0ad",
+          "e680cccf-8234-39c7-979f-4b749909b65a"
+        ],
+        "patch": "16.17",
+        "redPicks": [
+          {
+            "championId": "2db51c3e-7bf3-3ea4-94bd-aac8567b0df9",
+            "playerId": "25938",
+            "role": "bot"
+          },
+          {
+            "championId": "e5a58f35-4cf1-302e-85fc-e99e161c38ab",
+            "playerId": "26096",
+            "role": "support"
+          }
+        ],
+        "redRoster": [
+          "25938",
+          "26096",
+          "20726",
+          "23229",
+          "21022"
+        ],
+        "redTeamId": "52416"
+      },
+      "pickStep": 5
+    },
+    {
+      "expectedFeatures": [
+        21.105469000000085,
+        0.0,
+        -0.01125680868838761,
+        0.07511791747464702,
+        0.05631872210549945,
+        1.0,
+        2.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.9876543209876542,
+        0.8561236623067777,
+        1.0,
+        0.0,
+        0.0625,
+        3.0,
+        23.0,
+        21.0,
+        4.0,
+        2.0
+      ],
+      "expectedPrediction": {
+        "hi": 0.7226558004492366,
+        "lo": 0.5658980882581526,
+        "p": 0.6258340252018372
+      },
+      "id": "case_06",
+      "input": {
+        "bans": [
+          "9b65df29-1753-3ea0-ab0f-6719b5c07fa7",
+          "b51404e9-0865-3237-90a7-9d8747f6bf30",
+          "fa136dcc-94b9-35e2-aaff-cc4c2c46f7a3",
+          "6bb5f68a-590f-320d-9757-74ef8d41277d",
+          "e0e42b0a-7461-3143-b9a9-b70417c2384d",
+          "5179b7c8-f751-3f66-b40d-6671d54aab37"
+        ],
+        "bluePicks": [
+          {
+            "championId": "a6ba29b1-2523-38e5-9a2c-69a35156f2df",
+            "playerId": "20726",
+            "role": "mid"
+          },
+          {
+            "championId": "e9dae12d-a8bd-3a92-9851-3a10c20acabd",
+            "playerId": "23229",
+            "role": "jungle"
+          },
+          {
+            "championId": "40cc8559-a028-35a5-a6dd-5e48c4601d66",
+            "playerId": "21022",
+            "role": "top"
+          }
+        ],
+        "blueRoster": [
+          "20726",
+          "23229",
+          "21022",
+          "26096",
+          "25938"
+        ],
+        "blueTeamId": "52416",
+        "firstSelectionSide": "red",
+        "gameNumber": 3,
+        "lockedOutChampions": [
+          "019f1759-e612-7308-b507-a491cdafebfe",
+          "13af2c2a-1e39-3d26-a475-a9da5267b863",
+          "159758c6-e12b-32cc-8b30-a3eec29d655c",
+          "2318754b-1f27-3758-a5d7-d221fce0f02e",
+          "28c76f65-a320-3efc-8dbf-f5ccd8f30078",
+          "2bcecd67-6a8c-3c44-be6a-bd120bc1dcc5",
+          "2db51c3e-7bf3-3ea4-94bd-aac8567b0df9",
+          "39cd3cf0-4f19-3b16-a4fa-9b650bc71e9e",
+          "3a52e342-5377-32b9-935f-b54a66688acd",
+          "5f69228a-cad9-3813-9d0b-31c455503d83",
+          "642972b0-ab79-3cac-812a-29cfbdb6526a",
+          "6d94812f-ea1f-3460-80b7-c38518abb709",
+          "717061ba-4e85-30e1-9340-aef80368dfa0",
+          "7552f226-fa3b-3053-b692-0dcdd9c79cf4",
+          "9530371e-3e7d-3e74-a17d-aa5ac56abf85",
+          "a493c24b-17f8-34e5-ba90-0bdb40523099",
+          "bbd16ab8-92ed-3f82-8748-b23c20eca335",
+          "d5da0bd8-00ea-3bc1-9ad9-09751d791b20",
+          "e5a58f35-4cf1-302e-85fc-e99e161c38ab",
+          "e680cccf-8234-39c7-979f-4b749909b65a"
+        ],
+        "patch": "16.17",
+        "redPicks": [
+          {
+            "championId": "a0b6984e-e1ec-3e4c-a98d-34a6ba4aec9f",
+            "playerId": "23956",
+            "role": "jungle"
+          },
+          {
+            "championId": "a0cf8bf6-39d8-30fb-9dab-c1e8af747901",
+            "playerId": "21485",
+            "role": "bot"
+          },
+          {
+            "championId": "431d18c8-1aee-3d01-8b0a-8e46172e7761",
+            "playerId": "20705",
+            "role": "support"
+          }
+        ],
+        "redRoster": [
+          "23956",
+          "21485",
+          "20705",
+          "27369",
+          "21777"
+        ],
+        "redTeamId": "20484"
+      },
+      "pickStep": 6
+    },
+    {
+      "expectedFeatures": [
+        59.46335900000008,
+        0.0,
+        0.025480252854617635,
+        0.04258281720031824,
+        0.06811045173510309,
+        3.0,
+        2.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        2.0,
+        1.0,
+        0.0,
+        1.0,
+        1.0,
+        0.9817384952520087,
+        0.9599999999999999,
+        1.0,
+        1.0,
+        -0.04725415070242658,
+        4.0,
+        21.0,
+        19.0,
+        3.0,
+        5.0
+      ],
+      "expectedPrediction": {
+        "hi": 0.761099954052018,
+        "lo": 0.6063992334214593,
+        "p": 0.6678783681559858
+      },
+      "id": "case_07",
+      "input": {
+        "bans": [
+          "9b65df29-1753-3ea0-ab0f-6719b5c07fa7",
+          "7889d995-c5bd-3d3a-a142-cbec510a328e",
+          "5f69228a-cad9-3813-9d0b-31c455503d83",
+          "5179b7c8-f751-3f66-b40d-6671d54aab37",
+          "b3007001-25a5-3a10-91bc-0bdb5dac0ae7",
+          "b4221d04-e00b-3e8a-8a6b-2d7cecc54ef7",
+          "31360e91-4470-348a-9a2b-ce10e9a107b1",
+          "38948526-fdcc-3ec1-8c52-7b19ed144e7a",
+          "64a87acc-1566-3df6-ba47-c9847adb808d",
+          "e7a28e21-1e51-3ff4-ae76-2e7dc7a69ace"
+        ],
+        "bluePicks": [
+          {
+            "championId": "642972b0-ab79-3cac-812a-29cfbdb6526a",
+            "playerId": "26878",
+            "role": "mid"
+          },
+          {
+            "championId": "9104bd4f-7d7d-3895-8151-d3210b34e3d2",
+            "playerId": "23379",
+            "role": "support"
+          },
+          {
+            "championId": "ab13269a-7517-3048-8d48-af87c8211b08",
+            "playerId": "20697",
+            "role": "jungle"
+          },
+          {
+            "championId": "af280fdf-8f98-369c-9864-1b8be91a7912",
+            "playerId": "21900",
+            "role": "top"
+          }
+        ],
+        "blueRoster": [
+          "26878",
+          "23379",
+          "20697",
+          "21900",
+          "24292"
+        ],
+        "blueTeamId": "54198",
+        "firstSelectionSide": "red",
+        "gameNumber": 4,
+        "lockedOutChampions": [
+          "13af2c2a-1e39-3d26-a475-a9da5267b863",
+          "159758c6-e12b-32cc-8b30-a3eec29d655c",
+          "18bbaf79-9f2e-3952-9fc4-d32b49eda925",
+          "1e6bddd1-a107-3db2-a589-5bec2044b11c",
+          "2318754b-1f27-3758-a5d7-d221fce0f02e",
+          "2490d4d0-3b6b-3cd2-a34a-0bc62d54b108",
+          "2bf2eedb-58ef-39d3-8be6-88508b55ffc3",
+          "2db51c3e-7bf3-3ea4-94bd-aac8567b0df9",
+          "3a52e342-5377-32b9-935f-b54a66688acd",
+          "3d6dd0f6-f96f-3375-84f6-86ac9ff68538",
+          "3f8c659e-ac1f-3a2e-877d-3af99bbc027b",
+          "40cc8559-a028-35a5-a6dd-5e48c4601d66",
+          "431d18c8-1aee-3d01-8b0a-8e46172e7761",
+          "52ab36ab-7b94-31c7-afa5-e74badcd74ea",
+          "5748a92e-ed31-3fbf-854d-a37923f7c7ae",
+          "5fb5f03b-af85-31e8-a476-bf7f73a4819a",
+          "6b28be83-b1f2-3f1b-b887-85f87e172511",
+          "6bb5f68a-590f-320d-9757-74ef8d41277d",
+          "717061ba-4e85-30e1-9340-aef80368dfa0",
+          "7552f226-fa3b-3053-b692-0dcdd9c79cf4",
+          "8708d312-6987-35a9-90a5-db14b14babac",
+          "8a23d389-2c48-35ec-9d16-a225fc7c3dfd",
+          "a6ba29b1-2523-38e5-9a2c-69a35156f2df",
+          "a88709a3-f874-36e6-acec-9cc31b318a50",
+          "b51404e9-0865-3237-90a7-9d8747f6bf30",
+          "d5da0bd8-00ea-3bc1-9ad9-09751d791b20",
+          "e5a58f35-4cf1-302e-85fc-e99e161c38ab",
+          "e680cccf-8234-39c7-979f-4b749909b65a",
+          "e9dae12d-a8bd-3a92-9851-3a10c20acabd",
+          "fa136dcc-94b9-35e2-aaff-cc4c2c46f7a3"
+        ],
+        "patch": "16.17",
+        "redPicks": [
+          {
+            "championId": "28c76f65-a320-3efc-8dbf-f5ccd8f30078",
+            "playerId": "24165",
+            "role": "jungle"
+          },
+          {
+            "championId": "a6c6341f-f06c-3428-a0e3-797a0d0e2638",
+            "playerId": "22956",
+            "role": "top"
+          },
+          {
+            "championId": "14fada26-63ec-357f-8bf6-e2993edca107",
+            "playerId": "21565",
+            "role": "mid"
+          }
+        ],
+        "redRoster": [
+          "24165",
+          "22956",
+          "21565",
+          "23468",
+          "24843"
+        ],
+        "redTeamId": "47351"
+      },
+      "pickStep": 7
+    },
+    {
+      "expectedFeatures": [
+        -84.61692199999993,
+        0.0,
+        -0.014218169209431353,
+        -0.12007566256031463,
+        -0.10049409149132851,
+        2.0,
+        1.0,
+        2.0,
+        1.0,
+        0.0,
+        2.0,
+        2.0,
+        1.0,
+        2.0,
+        1.0,
+        0.0,
+        1.0,
+        0.9970781592403213,
+        0.9930555555555555,
+        1.0,
+        1.0,
+        -0.03518518518518519,
+        3.0,
+        20.0,
+        27.0,
+        1.0,
+        5.0
+      ],
+      "expectedPrediction": {
+        "hi": 0.34788643946981734,
+        "lo": 0.19983508736590802,
+        "p": 0.23749822356208392
+      },
+      "id": "case_08",
+      "input": {
+        "bans": [
+          "bbd16ab8-92ed-3f82-8748-b23c20eca335",
+          "28c76f65-a320-3efc-8dbf-f5ccd8f30078",
+          "3a52e342-5377-32b9-935f-b54a66688acd",
+          "b51404e9-0865-3237-90a7-9d8747f6bf30",
+          "5179b7c8-f751-3f66-b40d-6671d54aab37",
+          "6bb5f68a-590f-320d-9757-74ef8d41277d",
+          "a493c24b-17f8-34e5-ba90-0bdb40523099",
+          "b4221d04-e00b-3e8a-8a6b-2d7cecc54ef7",
+          "019f1759-e612-7308-b507-a491cdafebfe",
+          "3d6dd0f6-f96f-3375-84f6-86ac9ff68538"
+        ],
+        "bluePicks": [
+          {
+            "championId": "9530371e-3e7d-3e74-a17d-aa5ac56abf85",
+            "playerId": "21897",
+            "role": "jungle"
+          },
+          {
+            "championId": "8708d312-6987-35a9-90a5-db14b14babac",
+            "playerId": "24130",
+            "role": "mid"
+          },
+          {
+            "championId": "5fb5f03b-af85-31e8-a476-bf7f73a4819a",
+            "playerId": "22830",
+            "role": "support"
+          },
+          {
+            "championId": "5748a92e-ed31-3fbf-854d-a37923f7c7ae",
+            "playerId": "26951",
+            "role": "bot"
+          }
+        ],
+        "blueRoster": [
+          "21897",
+          "24130",
+          "22830",
+          "26951",
+          "21587"
+        ],
+        "blueTeamId": "57774",
+        "firstSelectionSide": "red",
+        "gameNumber": 3,
+        "lockedOutChampions": [
+          "0568d58e-1dc0-3727-abec-f72abd3f8bee",
+          "14fada26-63ec-357f-8bf6-e2993edca107",
+          "159758c6-e12b-32cc-8b30-a3eec29d655c",
+          "1dc7e56e-efef-35da-b827-dd31dd8812bf",
+          "2318754b-1f27-3758-a5d7-d221fce0f02e",
+          "31360e91-4470-348a-9a2b-ce10e9a107b1",
+          "39cd3cf0-4f19-3b16-a4fa-9b650bc71e9e",
+          "52ab36ab-7b94-31c7-afa5-e74badcd74ea",
+          "642972b0-ab79-3cac-812a-29cfbdb6526a",
+          "717061ba-4e85-30e1-9340-aef80368dfa0",
+          "7552f226-fa3b-3053-b692-0dcdd9c79cf4",
+          "7889d995-c5bd-3d3a-a142-cbec510a328e",
+          "9b65df29-1753-3ea0-ab0f-6719b5c07fa7",
+          "a0b6984e-e1ec-3e4c-a98d-34a6ba4aec9f",
+          "a6ba29b1-2523-38e5-9a2c-69a35156f2df",
+          "cdfefdba-3f62-3d3a-b20d-62e9d7a474e1",
+          "e0e42b0a-7461-3143-b9a9-b70417c2384d",
+          "e5eeaee9-eaa4-330f-85a1-e90230d9e0ad",
+          "e680cccf-8234-39c7-979f-4b749909b65a",
+          "fa136dcc-94b9-35e2-aaff-cc4c2c46f7a3"
+        ],
+        "patch": "16.17",
+        "redPicks": [
+          {
+            "championId": "e5a58f35-4cf1-302e-85fc-e99e161c38ab",
+            "playerId": "26096",
+            "role": "support"
+          },
+          {
+            "championId": "2db51c3e-7bf3-3ea4-94bd-aac8567b0df9",
+            "playerId": "25938",
+            "role": "bot"
+          },
+          {
+            "championId": "40cc8559-a028-35a5-a6dd-5e48c4601d66",
+            "playerId": "21022",
+            "role": "top"
+          },
+          {
+            "championId": "bacc778e-19db-33cb-b045-500e57bde996",
+            "playerId": "23229",
+            "role": "jungle"
+          }
+        ],
+        "redRoster": [
+          "26096",
+          "25938",
+          "21022",
+          "23229",
+          "20726"
+        ],
+        "redTeamId": "52416"
+      },
+      "pickStep": 8
+    },
+    {
+      "expectedFeatures": [
+        -84.61692199999993,
+        0.0,
+        0.03223381881276617,
+        -0.8863957213609147,
+        -0.07235653426383529,
+        1.0,
+        2.0,
+        2.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        0.9375000000000002,
+        0.9662640566430653,
+        1.0,
+        0.0,
+        0.02300094541473853,
+        2.0,
+        29.0,
+        35.0,
+        5.0,
+        6.0
+      ],
+      "expectedPrediction": {
+        "hi": 0.43760890916062295,
+        "lo": 0.2594005056739588,
+        "p": 0.33369692296967646
+      },
+      "id": "case_09",
+      "input": {
+        "bans": [
+          "40cc8559-a028-35a5-a6dd-5e48c4601d66",
+          "28c76f65-a320-3efc-8dbf-f5ccd8f30078",
+          "5179b7c8-f751-3f66-b40d-6671d54aab37",
+          "b51404e9-0865-3237-90a7-9d8747f6bf30",
+          "9530371e-3e7d-3e74-a17d-aa5ac56abf85",
+          "6bb5f68a-590f-320d-9757-74ef8d41277d",
+          "ab13269a-7517-3048-8d48-af87c8211b08",
+          "5748a92e-ed31-3fbf-854d-a37923f7c7ae",
+          "bbd16ab8-92ed-3f82-8748-b23c20eca335",
+          "e5a58f35-4cf1-302e-85fc-e99e161c38ab"
+        ],
+        "bluePicks": [
+          {
+            "championId": "642972b0-ab79-3cac-812a-29cfbdb6526a",
+            "playerId": "24130",
+            "role": "mid"
+          },
+          {
+            "championId": "7552f226-fa3b-3053-b692-0dcdd9c79cf4",
+            "playerId": "21587",
+            "role": "top"
+          },
+          {
+            "championId": "159758c6-e12b-32cc-8b30-a3eec29d655c",
+            "playerId": "21897",
+            "role": "jungle"
+          },
+          {
+            "championId": "31360e91-4470-348a-9a2b-ce10e9a107b1",
+            "playerId": "22830",
+            "role": "support"
+          }
+        ],
+        "blueRoster": [
+          "24130",
+          "21587",
+          "21897",
+          "22830",
+          "26951"
+        ],
+        "blueTeamId": "57774",
+        "firstSelectionSide": "red",
+        "gameNumber": 2,
+        "lockedOutChampions": [
+          "0568d58e-1dc0-3727-abec-f72abd3f8bee",
+          "1dc7e56e-efef-35da-b827-dd31dd8812bf",
+          "39cd3cf0-4f19-3b16-a4fa-9b650bc71e9e",
+          "52ab36ab-7b94-31c7-afa5-e74badcd74ea",
+          "717061ba-4e85-30e1-9340-aef80368dfa0",
+          "7889d995-c5bd-3d3a-a142-cbec510a328e",
+          "9b65df29-1753-3ea0-ab0f-6719b5c07fa7",
+          "a0b6984e-e1ec-3e4c-a98d-34a6ba4aec9f",
+          "a6ba29b1-2523-38e5-9a2c-69a35156f2df",
+          "cdfefdba-3f62-3d3a-b20d-62e9d7a474e1"
+        ],
+        "patch": "16.17",
+        "redPicks": [
+          {
+            "championId": "fa136dcc-94b9-35e2-aaff-cc4c2c46f7a3",
+            "playerId": "21022",
+            "role": "top"
+          },
+          {
+            "championId": "2318754b-1f27-3758-a5d7-d221fce0f02e",
+            "playerId": "25938",
+            "role": "bot"
+          },
+          {
+            "championId": "e680cccf-8234-39c7-979f-4b749909b65a",
+            "playerId": "26096",
+            "role": "support"
+          },
+          {
+            "championId": "14fada26-63ec-357f-8bf6-e2993edca107",
+            "playerId": "20726",
+            "role": "mid"
+          },
+          {
+            "championId": "e0e42b0a-7461-3143-b9a9-b70417c2384d",
+            "playerId": "23229",
+            "role": "jungle"
+          }
+        ],
+        "redRoster": [
+          "21022",
+          "25938",
+          "26096",
+          "20726",
+          "23229"
+        ],
+        "redTeamId": "52416"
+      },
+      "pickStep": 9
+    },
+    {
+      "expectedFeatures": [
+        84.61692199999993,
+        0.0,
+        0.03834428088886114,
+        0.03992873235692933,
+        0.09894633555074334,
+        1.0,
+        2.0,
+        2.0,
+        1.0,
+        1.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        1.0,
+        0.0,
+        1.0,
+        0.9662640566430653,
+        1.0000000000000002,
+        1.0,
+        1.0,
+        0.051648351648351666,
+        1.0,
+        40.0,
+        35.0,
+        7.0,
+        5.0
+      ],
+      "expectedPrediction": {
+        "hi": 0.8104194855307201,
+        "lo": 0.6565346613087558,
+        "p": 0.718909408626112
+      },
+      "id": "case_10",
+      "input": {
+        "bans": [
+          "5179b7c8-f751-3f66-b40d-6671d54aab37",
+          "28c76f65-a320-3efc-8dbf-f5ccd8f30078",
+          "019f1759-e612-7308-b507-a491cdafebfe",
+          "b51404e9-0865-3237-90a7-9d8747f6bf30",
+          "fa136dcc-94b9-35e2-aaff-cc4c2c46f7a3",
+          "6bb5f68a-590f-320d-9757-74ef8d41277d",
+          "31360e91-4470-348a-9a2b-ce10e9a107b1",
+          "2318754b-1f27-3758-a5d7-d221fce0f02e",
+          "3a52e342-5377-32b9-935f-b54a66688acd",
+          "e5a58f35-4cf1-302e-85fc-e99e161c38ab"
+        ],
+        "bluePicks": [
+          {
+            "championId": "a0b6984e-e1ec-3e4c-a98d-34a6ba4aec9f",
+            "playerId": "23229",
+            "role": "jungle"
+          },
+          {
+            "championId": "39cd3cf0-4f19-3b16-a4fa-9b650bc71e9e",
+            "playerId": "20726",
+            "role": "mid"
+          },
+          {
+            "championId": "9b65df29-1753-3ea0-ab0f-6719b5c07fa7",
+            "playerId": "21022",
+            "role": "top"
+          },
+          {
+            "championId": "7889d995-c5bd-3d3a-a142-cbec510a328e",
+            "playerId": "26096",
+            "role": "support"
+          },
+          {
+            "championId": "cdfefdba-3f62-3d3a-b20d-62e9d7a474e1",
+            "playerId": "25938",
+            "role": "bot"
+          }
+        ],
+        "blueRoster": [
+          "23229",
+          "20726",
+          "21022",
+          "26096",
+          "25938"
+        ],
+        "blueTeamId": "52416",
+        "firstSelectionSide": "red",
+        "gameNumber": 1,
+        "lockedOutChampions": [],
+        "patch": "16.17",
+        "redPicks": [
+          {
+            "championId": "a6ba29b1-2523-38e5-9a2c-69a35156f2df",
+            "playerId": "24130",
+            "role": "mid"
+          },
+          {
+            "championId": "717061ba-4e85-30e1-9340-aef80368dfa0",
+            "playerId": "21587",
+            "role": "top"
+          },
+          {
+            "championId": "52ab36ab-7b94-31c7-afa5-e74badcd74ea",
+            "playerId": "21897",
+            "role": "jungle"
+          },
+          {
+            "championId": "1dc7e56e-efef-35da-b827-dd31dd8812bf",
+            "playerId": "26951",
+            "role": "bot"
+          },
+          {
+            "championId": "0568d58e-1dc0-3727-abec-f72abd3f8bee",
+            "playerId": "22830",
+            "role": "support"
+          }
+        ],
+        "redRoster": [
+          "24130",
+          "21587",
+          "21897",
+          "26951",
+          "22830"
+        ],
+        "redTeamId": "57774"
+      },
+      "pickStep": 10
+    },
+    {
+      "expectedFeatures": [
+        32.83628500000009,
+        1.0,
+        -0.006429253472880691,
+        0.19996410117670269,
+        0.07752343689682906,
+        1.0,
+        2.0,
+        2.0,
+        1.0,
+        2.0,
+        1.0,
+        2.0,
+        2.0,
+        1.0,
+        1.0,
+        2.0,
+        1.0,
+        0.954730647351743,
+        0.8189225894069718,
+        1.0,
+        1.0,
+        -0.04605843768634467,
+        3.0,
+        21.0,
+        19.0,
+        2.0,
+        3.0
+      ],
+      "expectedPrediction": {
+        "hi": 0.7784232721047178,
+        "lo": 0.655819649261836,
+        "p": 0.7064953189783338
+      },
+      "id": "case_11",
+      "input": {
+        "bans": [
+          "a0cf8bf6-39d8-30fb-9dab-c1e8af747901",
+          "b51404e9-0865-3237-90a7-9d8747f6bf30",
+          "019f1759-e612-7308-b507-a491cdafebfe",
+          "28c76f65-a320-3efc-8dbf-f5ccd8f30078",
+          "31822a27-64be-3b58-9cfa-17fd705fc871",
+          "e5a58f35-4cf1-302e-85fc-e99e161c38ab",
+          "13af2c2a-1e39-3d26-a475-a9da5267b863",
+          "5fb5f03b-af85-31e8-a476-bf7f73a4819a",
+          "3a52e342-5377-32b9-935f-b54a66688acd",
+          "b4221d04-e00b-3e8a-8a6b-2d7cecc54ef7"
+        ],
+        "bluePicks": [
+          {
+            "championId": "5179b7c8-f751-3f66-b40d-6671d54aab37",
+            "playerId": "21897",
+            "role": "jungle"
+          },
+          {
+            "championId": "8708d312-6987-35a9-90a5-db14b14babac",
+            "playerId": "24130",
+            "role": "mid"
+          },
+          {
+            "championId": "d5df6ed8-d7a4-3964-a295-cde171d889ae",
+            "playerId": "21587",
+            "role": "top"
+          },
+          {
+            "championId": "dbdf46d6-7941-3291-bfd7-aaf8bf553022",
+            "playerId": "22830",
+            "role": "support"
+          },
+          {
+            "championId": "e7a28e21-1e51-3ff4-ae76-2e7dc7a69ace",
+            "playerId": "26951",
+            "role": "bot"
+          }
+        ],
+        "blueRoster": [
+          "21897",
+          "24130",
+          "21587",
+          "22830",
+          "26951"
+        ],
+        "blueTeamId": "57774",
+        "firstSelectionSide": "blue",
+        "gameNumber": 3,
+        "lockedOutChampions": [
+          "2318754b-1f27-3758-a5d7-d221fce0f02e",
+          "2bcecd67-6a8c-3c44-be6a-bd120bc1dcc5",
+          "31360e91-4470-348a-9a2b-ce10e9a107b1",
+          "40cc8559-a028-35a5-a6dd-5e48c4601d66",
+          "42ba3161-73e4-3370-b909-0cc4e30f4b79",
+          "5748a92e-ed31-3fbf-854d-a37923f7c7ae",
+          "642972b0-ab79-3cac-812a-29cfbdb6526a",
+          "6bb5f68a-590f-320d-9757-74ef8d41277d",
+          "717061ba-4e85-30e1-9340-aef80368dfa0",
+          "73de7cf4-356a-3850-89bc-41a575bd660a",
+          "7552f226-fa3b-3053-b692-0dcdd9c79cf4",
+          "7889d995-c5bd-3d3a-a142-cbec510a328e",
+          "a0b6984e-e1ec-3e4c-a98d-34a6ba4aec9f",
+          "a6ba29b1-2523-38e5-9a2c-69a35156f2df",
+          "bbd16ab8-92ed-3f82-8748-b23c20eca335",
+          "cdfefdba-3f62-3d3a-b20d-62e9d7a474e1",
+          "d50bfa6a-0179-375a-b583-e23a79a16908",
+          "e5eeaee9-eaa4-330f-85a1-e90230d9e0ad",
+          "e680cccf-8234-39c7-979f-4b749909b65a",
+          "e9dae12d-a8bd-3a92-9851-3a10c20acabd"
+        ],
+        "patch": "16.17",
+        "redPicks": [
+          {
+            "championId": "e0e42b0a-7461-3143-b9a9-b70417c2384d",
+            "playerId": "25856",
+            "role": "jungle"
+          },
+          {
+            "championId": "9b65df29-1753-3ea0-ab0f-6719b5c07fa7",
+            "playerId": "23060",
+            "role": "top"
+          },
+          {
+            "championId": "a493c24b-17f8-34e5-ba90-0bdb40523099",
+            "playerId": "24714",
+            "role": "mid"
+          },
+          {
+            "championId": "16e85313-6510-315b-83f5-13f437b191c3",
+            "playerId": "21513",
+            "role": "bot"
+          },
+          {
+            "championId": "9104bd4f-7d7d-3895-8151-d3210b34e3d2",
+            "playerId": "25026",
+            "role": "support"
+          }
+        ],
+        "redRoster": [
+          "25856",
+          "23060",
+          "24714",
+          "21513",
+          "25026"
+        ],
+        "redTeamId": "46230"
+      },
+      "pickStep": 10
+    },
+    {
+      "expectedFeatures": [
+        117.45320700000002,
+        0.0,
+        -0.0017521282350596579,
+        0.04494266743093149,
+        0.047944521154924036,
+        2.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        2.0,
+        1.0,
+        0.0,
+        1.0,
+        1.0,
+        0.9774999999999999,
+        0.9600000000000002,
+        1.0,
+        1.0,
+        -0.023809523809523808,
+        3.0,
+        26.0,
+        16.0,
+        3.0,
+        0.0
+      ],
+      "expectedPrediction": {
+        "hi": 0.8375315481539778,
+        "lo": 0.6962097244285911,
+        "p": 0.77611778237566
+      },
+      "id": "case_12",
+      "input": {
+        "bans": [
+          "b51404e9-0865-3237-90a7-9d8747f6bf30",
+          "28c76f65-a320-3efc-8dbf-f5ccd8f30078",
+          "642972b0-ab79-3cac-812a-29cfbdb6526a",
+          "a0cf8bf6-39d8-30fb-9dab-c1e8af747901",
+          "df57a4ea-3f1a-3e5f-9a38-4589c6966fde",
+          "5179b7c8-f751-3f66-b40d-6671d54aab37"
+        ],
+        "bluePicks": [
+          {
+            "championId": "9b65df29-1753-3ea0-ab0f-6719b5c07fa7",
+            "playerId": "21022",
+            "role": "top"
+          },
+          {
+            "championId": "aeab401d-5c3e-38d6-8bb5-fe87f6db1a6f",
+            "playerId": "20726",
+            "role": "mid"
+          }
+        ],
+        "blueRoster": [
+          "21022",
+          "20726",
+          "23229",
+          "25938",
+          "26096"
+        ],
+        "blueTeamId": "52416",
+        "firstSelectionSide": "red",
+        "gameNumber": 3,
+        "lockedOutChampions": [
+          "019f1759-e612-7308-b507-a491cdafebfe",
+          "13af2c2a-1e39-3d26-a475-a9da5267b863",
+          "22b87e9f-d6fe-3983-a4fb-b642e98cd40e",
+          "2318754b-1f27-3758-a5d7-d221fce0f02e",
+          "2db51c3e-7bf3-3ea4-94bd-aac8567b0df9",
+          "39cd3cf0-4f19-3b16-a4fa-9b650bc71e9e",
+          "3a52e342-5377-32b9-935f-b54a66688acd",
+          "6bb5f68a-590f-320d-9757-74ef8d41277d",
+          "6d94812f-ea1f-3460-80b7-c38518abb709",
+          "7552f226-fa3b-3053-b692-0dcdd9c79cf4",
+          "7889d995-c5bd-3d3a-a142-cbec510a328e",
+          "9530371e-3e7d-3e74-a17d-aa5ac56abf85",
+          "a493c24b-17f8-34e5-ba90-0bdb40523099",
+          "a88709a3-f874-36e6-acec-9cc31b318a50",
+          "bbd16ab8-92ed-3f82-8748-b23c20eca335",
+          "cdfefdba-3f62-3d3a-b20d-62e9d7a474e1",
+          "e0e42b0a-7461-3143-b9a9-b70417c2384d",
+          "e5a58f35-4cf1-302e-85fc-e99e161c38ab",
+          "e680cccf-8234-39c7-979f-4b749909b65a",
+          "fa136dcc-94b9-35e2-aaff-cc4c2c46f7a3"
+        ],
+        "patch": "16.17",
+        "redPicks": [
+          {
+            "championId": "8708d312-6987-35a9-90a5-db14b14babac",
+            "playerId": "24714",
+            "role": "mid"
+          },
+          {
+            "championId": "d5df6ed8-d7a4-3964-a295-cde171d889ae",
+            "playerId": "23060",
+            "role": "top"
+          },
+          {
+            "championId": "63a21e1b-d633-36ab-8de6-29a67b891af5",
+            "playerId": "25856",
+            "role": "jungle"
+          }
+        ],
+        "redRoster": [
+          "24714",
+          "23060",
+          "25856",
+          "21513",
+          "25026"
+        ],
+        "redTeamId": "46230"
+      },
+      "pickStep": 5
+    }
+  ],
+  "featureNames": [
+    "elo_diff",
+    "first_selection_blue",
+    "champ_strength_diff",
+    "comfort_games_diff",
+    "comfort_wr_diff",
+    "blue_tank",
+    "blue_fighter",
+    "blue_mage",
+    "blue_marksman",
+    "blue_assassin",
+    "blue_support",
+    "red_tank",
+    "red_fighter",
+    "red_mage",
+    "red_marksman",
+    "red_assassin",
+    "red_support",
+    "blue_ap_ad_balance",
+    "red_ap_ad_balance",
+    "blue_engage",
+    "red_engage",
+    "matchup_edge",
+    "game_number",
+    "blue_remaining_comfort",
+    "red_remaining_comfort",
+    "blue_comfort_banned",
+    "red_comfort_banned"
+  ],
+  "specVersion": "1.0.0"
+}

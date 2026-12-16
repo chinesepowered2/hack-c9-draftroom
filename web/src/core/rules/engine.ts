@@ -1,4 +1,4 @@
-import { PRO_ORDER, SERIES_LIMITS } from './order.ts';
+import { PRO_ORDER, SERIES_LIMITS, draftOrderFor } from './order.ts';
 import type {
   DraftAction,
   DraftRuleErrorCode,
@@ -27,9 +27,10 @@ export class DraftRuleError extends Error {
   }
 }
 
-function createEmptyGame(gameNumber: number): GameState {
+function createEmptyGame(gameNumber: number, firstSelection: Side): GameState {
   return {
     gameNumber,
+    firstSelection,
     actions: [],
     winnerSide: null,
     finished: false,
@@ -83,13 +84,15 @@ function findFinishedLockout(
 }
 
 export function createSeries(config: SeriesConfig): SeriesState {
+  const initialFirstSelection: Side = config.firstSelection ?? 'blue';
   return {
     format: config.format,
     variant: resolveVariant(config.format, config.variant),
     blueTeam: config.blueTeam,
     redTeam: config.redTeam,
+    initialFirstSelection,
     championPool: deduplicate(config.championPool),
-    games: [createEmptyGame(1)],
+    games: [createEmptyGame(1, initialFirstSelection)],
     currentGameIndex: 0,
     seriesWinner: null,
     events: [],
@@ -113,7 +116,8 @@ export function currentStep(state: SeriesState) {
   if (game.finished) {
     return null;
   }
-  const step = PRO_ORDER[game.actions.length];
+  const order = draftOrderFor(game.firstSelection);
+  const step = order[game.actions.length];
   return step ?? null;
 }
 
@@ -140,6 +144,14 @@ export function canFinishGame(state: SeriesState): boolean {
   }
   const game = currentGame(state);
   return !game.finished && game.actions.length === PRO_ORDER.length;
+}
+
+export function canChangeFirstSelection(state: SeriesState): boolean {
+  if (state.seriesWinner !== null) {
+    return false;
+  }
+  const game = currentGame(state);
+  return !game.finished && game.actions.length === 0;
 }
 
 export function canUndo(state: SeriesState): boolean {
@@ -189,7 +201,7 @@ function applySingleAction(state: SeriesState, championId: string): SeriesState 
     throw new DraftRuleError('SERIES_COMPLETE', 'Cannot apply draft action after series is complete.');
   }
   const game = currentGame(state);
-  const step = PRO_ORDER[game.actions.length];
+  const step = draftOrderFor(game.firstSelection)[game.actions.length];
   if (step === undefined || game.finished) {
     throw new DraftRuleError('GAME_COMPLETE', 'Current game draft already has all 20 actions.');
   }
@@ -236,7 +248,41 @@ function applySingleAction(state: SeriesState, championId: string): SeriesState 
   };
 }
 
-function applySingleFinishGame(state: SeriesState, winnerSide: Side): SeriesState {
+function applySingleSetFirstSelection(state: SeriesState, firstSelection: Side): SeriesState {
+  if (state.seriesWinner !== null) {
+    throw new DraftRuleError(
+      'SERIES_COMPLETE',
+      'Cannot change first selection after series is complete.',
+    );
+  }
+  const game = currentGame(state);
+  if (game.finished || game.actions.length > 0) {
+    throw new DraftRuleError(
+      'FIRST_SELECTION_LOCKED',
+      `First selection for game ${game.gameNumber} is locked after action 1.`,
+    );
+  }
+
+  const updatedGame: GameState = {
+    ...game,
+    firstSelection,
+  };
+
+  const updatedGames = state.games.map((g, idx) =>
+    idx === state.currentGameIndex ? updatedGame : g,
+  );
+
+  return {
+    ...state,
+    games: updatedGames,
+  };
+}
+
+function applySingleFinishGame(
+  state: SeriesState,
+  winnerSide: Side,
+  nextFirstSelection?: Side,
+): SeriesState {
   if (state.seriesWinner !== null) {
     throw new DraftRuleError('SERIES_COMPLETE', 'Cannot finish game after series is complete.');
   }
@@ -270,7 +316,7 @@ function applySingleFinishGame(state: SeriesState, winnerSide: Side): SeriesStat
     };
   }
 
-  const nextGame = createEmptyGame(game.gameNumber + 1);
+  const nextGame = createEmptyGame(game.gameNumber + 1, nextFirstSelection ?? game.firstSelection);
   return {
     ...state,
     games: [...updatedGames, nextGame],
@@ -285,8 +331,9 @@ function replayEvents(base: SeriesState, events: readonly SeriesEvent[], cursor:
     variant: base.variant,
     blueTeam: base.blueTeam,
     redTeam: base.redTeam,
+    initialFirstSelection: base.initialFirstSelection,
     championPool: base.championPool,
-    games: [createEmptyGame(1)],
+    games: [createEmptyGame(1, base.initialFirstSelection)],
     currentGameIndex: 0,
     seriesWinner: null,
     events,
@@ -300,8 +347,10 @@ function replayEvents(base: SeriesState, events: readonly SeriesEvent[], cursor:
     }
     if (event.type === 'action') {
       state = applySingleAction(state, event.championId);
+    } else if (event.type === 'setFirstSelection') {
+      state = applySingleSetFirstSelection(state, event.firstSelection);
     } else {
-      state = applySingleFinishGame(state, event.winnerSide);
+      state = applySingleFinishGame(state, event.winnerSide, event.nextFirstSelection);
     }
   }
 
@@ -325,12 +374,33 @@ export function applyAction(state: SeriesState, championId: string): SeriesState
   };
 }
 
-export function finishGame(state: SeriesState, winnerSide: Side): SeriesState {
-  const nextState = applySingleFinishGame(state, winnerSide);
+export function setGameFirstSelection(state: SeriesState, firstSelection: Side): SeriesState {
+  const nextState = applySingleSetFirstSelection(state, firstSelection);
+  if (currentGame(state).firstSelection === firstSelection) {
+    return state;
+  }
   const nextEvents: readonly SeriesEvent[] = [
     ...state.events.slice(0, state.cursor),
-    { type: 'finishGame', winnerSide },
+    { type: 'setFirstSelection', firstSelection },
   ];
+  return {
+    ...nextState,
+    events: nextEvents,
+    cursor: nextEvents.length,
+  };
+}
+
+export function finishGame(
+  state: SeriesState,
+  winnerSide: Side,
+  nextFirstSelection?: Side,
+): SeriesState {
+  const nextState = applySingleFinishGame(state, winnerSide, nextFirstSelection);
+  const finishEvent: SeriesEvent =
+    nextFirstSelection !== undefined
+      ? { type: 'finishGame', winnerSide, nextFirstSelection }
+      : { type: 'finishGame', winnerSide };
+  const nextEvents: readonly SeriesEvent[] = [...state.events.slice(0, state.cursor), finishEvent];
   return {
     ...nextState,
     events: nextEvents,
@@ -441,8 +511,21 @@ function parseEvents(value: unknown): readonly SeriesEvent[] | null {
     const eventType = item['type'];
     if (eventType === 'action' && typeof item['championId'] === 'string') {
       parsed.push({ type: 'action', championId: item['championId'] });
+    } else if (eventType === 'setFirstSelection' && isSide(item['firstSelection'])) {
+      parsed.push({ type: 'setFirstSelection', firstSelection: item['firstSelection'] });
     } else if (eventType === 'finishGame' && isSide(item['winnerSide'])) {
-      parsed.push({ type: 'finishGame', winnerSide: item['winnerSide'] });
+      const nextFs = item['nextFirstSelection'];
+      if (nextFs === undefined) {
+        parsed.push({ type: 'finishGame', winnerSide: item['winnerSide'] });
+      } else if (isSide(nextFs)) {
+        parsed.push({
+          type: 'finishGame',
+          winnerSide: item['winnerSide'],
+          nextFirstSelection: nextFs,
+        });
+      } else {
+        return null;
+      }
     } else {
       return null;
     }
@@ -469,6 +552,7 @@ export function deserializeSeries(json: string): SeriesState {
   const variant = raw['variant'];
   const blueTeam = raw['blueTeam'];
   const redTeam = raw['redTeam'];
+  const rawInitialFirstSelection = raw['initialFirstSelection'];
   const championPool = raw['championPool'];
   const cursor = raw['cursor'];
   const events = parseEvents(raw['events']);
@@ -478,6 +562,7 @@ export function deserializeSeries(json: string): SeriesState {
     !isVariant(variant) ||
     typeof blueTeam !== 'string' ||
     typeof redTeam !== 'string' ||
+    (rawInitialFirstSelection !== undefined && !isSide(rawInitialFirstSelection)) ||
     !isStringArray(championPool) ||
     events === null ||
     typeof cursor !== 'number' ||
@@ -494,6 +579,7 @@ export function deserializeSeries(json: string): SeriesState {
     blueTeam,
     redTeam,
     championPool,
+    firstSelection: rawInitialFirstSelection ?? 'blue',
   });
 
   return replayEvents(base, events, cursor);

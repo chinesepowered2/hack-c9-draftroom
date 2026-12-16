@@ -41,6 +41,13 @@ REQUIRED_STAGE2_FILES = {
     "demo_series.json",
 }
 
+REQUIRED_STAGE3_MODEL_FILES = {
+    "model.json",
+    "elo.json",
+    "champ_strength.json",
+    "matchups.json",
+}
+
 
 def test_real_web_export_passes_policy() -> None:
     """Validate web/public/data/ against allowlist, size caps, banned keys, and demo
@@ -52,7 +59,27 @@ def test_real_web_export_passes_policy() -> None:
         max_total_bytes=MAX_TOTAL_BYTES,
     )
     assert REQUIRED_STAGE2_FILES.issubset(set(sizes.keys()))
+    assert REQUIRED_STAGE3_MODEL_FILES.issubset(set(sizes.keys()))
     assert sum(sizes.values()) <= MAX_TOTAL_BYTES
+
+    model_payload = json.loads(
+        (DEFAULT_EXPORT_DIR / "model.json").read_text(encoding="utf-8"),
+    )
+    assert isinstance(model_payload["specVersion"], str)
+    assert len(model_payload["featureNames"]) == len(model_payload["scaler"]["mu"])
+    assert len(model_payload["members"]) == model_payload["ensembleSize"]
+    assert model_payload["ensembleSize"] == 24
+    assert "fullDraft" in model_payload["metrics"]
+    assert "prefix5" in model_payload["metrics"]
+    assert "eloBaseline" in model_payload["metrics"]
+    assert "holdoutWindow" in model_payload
+
+    elo_payload = json.loads(
+        (DEFAULT_EXPORT_DIR / "elo.json").read_text(encoding="utf-8"),
+    )
+    assert len(elo_payload) > 0
+    sample_elo = next(iter(elo_payload.values()))
+    assert {"elo", "games", "lastPlayed"}.issubset(sample_elo.keys())
 
     demo_payload = json.loads(
         (DEFAULT_EXPORT_DIR / "demo_series.json").read_text(encoding="utf-8"),

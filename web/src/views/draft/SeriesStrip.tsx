@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { SideBadge } from '../../components/SideBadge.tsx';
 import {
   SERIES_LIMITS,
+  canChangeFirstSelection,
   canFinishGame,
   canRedo,
   canUndo,
@@ -14,6 +15,8 @@ import styles from './SeriesStrip.module.css';
 export function SeriesStrip() {
   const data = useDraftStore((s) => s.data);
   const series = useDraftStore((s) => s.series);
+  const ourSide = useDraftStore((s) => s.ourSide);
+  const setFirstSelection = useDraftStore((s) => s.setFirstSelection);
   const recordGameWinner = useDraftStore((s) => s.recordGameWinner);
   const undoAction = useDraftStore((s) => s.undoAction);
   const redoAction = useDraftStore((s) => s.redoAction);
@@ -25,11 +28,13 @@ export function SeriesStrip() {
   const score = seriesScore(series);
   const activeGame = currentGame(series);
   const finishReady = canFinishGame(series);
+  const firstSelEditable = canChangeFirstSelection(series);
   const undoEnabled = canUndo(series);
   const redoEnabled = canRedo(series);
 
   const blueShort = getTeamShortName(data, series.blueTeam);
   const redShort = getTeamShortName(data, series.redTeam);
+  const ourShort = ourSide === 'blue' ? blueShort : redShort;
 
   const gameNumbers = Array.from({ length: limits.maxGames }, (_, idx) => idx + 1);
 
@@ -51,6 +56,12 @@ export function SeriesStrip() {
               series.seriesWinner === null && activeGame.gameNumber === gameNum;
             const isFinished = gameState?.finished === true;
             const winnerSide = gameState?.winnerSide ?? null;
+            const firstSelShort =
+              gameState !== undefined
+                ? gameState.firstSelection === 'blue'
+                  ? blueShort
+                  : redShort
+                : null;
 
             const cardClass = [
               styles['gamePill'],
@@ -67,7 +78,18 @@ export function SeriesStrip() {
                 data-testid={`series-game-${gameNum}`}
                 aria-current={isCurrent ? 'step' : undefined}
               >
-                <span className={styles['gameLabel']}>G{gameNum}</span>
+                {gameState !== undefined && firstSelShort !== null ? (
+                  <>
+                    <span className={styles['gameLabel']}>G{gameNum}:</span>{' '}
+                    <span className={styles['gameMeta']}>
+                      {ourShort} {ourSide}, first sel. {firstSelShort}
+                    </span>{' '}
+                  </>
+                ) : (
+                  <>
+                    <span className={styles['gameLabel']}>G{gameNum}</span>{' '}
+                  </>
+                )}
                 {winnerSide !== null ? (
                   <SideBadge
                     side={winnerSide}
@@ -101,6 +123,62 @@ export function SeriesStrip() {
       </div>
 
       <div className={styles['actionsRow']}>
+        <div
+          className={styles['firstSelectionControl']}
+          role="group"
+          aria-label={`First selection for Game ${activeGame.gameNumber}`}
+          data-testid="first-selection-control"
+        >
+          <span className={styles['firstSelLabel']}>First selection</span>
+          <div className={styles['segmented']}>
+            <button
+              type="button"
+              className={`${styles['segBtn']} ${
+                activeGame.firstSelection === 'blue' ? styles['segBtnActiveBlue'] : ''
+              }`}
+              disabled={!firstSelEditable}
+              aria-pressed={activeGame.firstSelection === 'blue'}
+              data-testid="first-selection-blue"
+              title={
+                firstSelEditable
+                  ? `Give first selection in Game ${activeGame.gameNumber} to Blue (${series.blueTeam})`
+                  : 'First selection is locked after action 1'
+              }
+              onClick={() => {
+                setConfirmingReset(false);
+                setFirstSelection('blue');
+              }}
+            >
+              <SideBadge side="blue" compact />
+            </button>
+            <button
+              type="button"
+              className={`${styles['segBtn']} ${
+                activeGame.firstSelection === 'red' ? styles['segBtnActiveRed'] : ''
+              }`}
+              disabled={!firstSelEditable}
+              aria-pressed={activeGame.firstSelection === 'red'}
+              data-testid="first-selection-red"
+              title={
+                firstSelEditable
+                  ? `Give first selection in Game ${activeGame.gameNumber} to Red (${series.redTeam})`
+                  : 'First selection is locked after action 1'
+              }
+              onClick={() => {
+                setConfirmingReset(false);
+                setFirstSelection('red');
+              }}
+            >
+              <SideBadge side="red" compact />
+            </button>
+          </div>
+          {!firstSelEditable && (
+            <span className={styles['lockHint']} data-testid="first-selection-locked">
+              Locked
+            </span>
+          )}
+        </div>
+
         <div className={styles['finishGroup']}>
           <button
             type="button"

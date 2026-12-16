@@ -14,6 +14,7 @@ import zstandard
 import draftroom.ingest as ingest_mod
 from draftroom.cli import main as cli_main
 from draftroom.ingest import run_ingest
+from draftroom.train import TrainSummary
 from tests.test_replay import _envelope, _make_draft_envelopes
 
 
@@ -228,11 +229,68 @@ def test_incremental_ingest_skips_unchanged_and_force_reingests(
     con.close()
 
 
-def test_cli_train_stub_and_export_cli(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+def test_cli_train_and_export_cli(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    assert cli_main(["train"]) == 0
-    assert "not implemented yet" in capsys.readouterr().out
+    report_path = tmp_path / "train-report.json"
+
+    def _fake_run_train(**kwargs: Any) -> TrainSummary:
+        assert kwargs["bootstrap_b"] == 24
+        return TrainSummary(
+            train_games=100,
+            holdout_games=25,
+            selected_c=0.1,
+            ensemble_size=24,
+            feature_count=27,
+            full_draft_metrics={
+                "n": 25,
+                "accuracy": 0.68,
+                "logLoss": 0.62,
+                "brier": 0.21,
+                "ece": 0.05,
+                "calibrationSlope": 1.02,
+                "meanBandWidth": 0.12,
+                "calibrationBins": [],
+            },
+            prefix5_metrics={
+                "n": 25,
+                "accuracy": 0.64,
+                "logLoss": 0.64,
+                "brier": 0.22,
+                "ece": 0.06,
+                "calibrationSlope": 1.01,
+                "meanBandWidth": 0.11,
+                "calibrationBins": [],
+            },
+            elo_baseline_metrics={
+                "n": 25,
+                "accuracy": 0.66,
+                "logLoss": 0.63,
+                "brier": 0.22,
+                "ece": 0.07,
+                "calibrationSlope": 0.99,
+                "calibrationBins": [],
+            },
+            holdout_window={
+                "trainGames": 100,
+                "holdoutGames": 25,
+                "trainStartDate": "2025-01-15",
+                "trainEndDate": "2026-02-15",
+                "holdoutStartDate": "2026-02-16",
+                "holdoutEndDate": "2026-10-13",
+            },
+            report_path=report_path,
+            parity_path=None,
+            elapsed_s=0.1,
+        )
+
+    monkeypatch.setattr("draftroom.cli.run_train", _fake_run_train)
+    assert cli_main(["train", "--report", str(report_path), "--no-parity"]) == 0
+    train_out = capsys.readouterr().out
+    assert "Win Probability Model Training Report" in train_out
+    assert "Sanity gates: PASSED" in train_out
 
     db_path = tmp_path / "empty.duckdb"
     out_dir = tmp_path / "out"

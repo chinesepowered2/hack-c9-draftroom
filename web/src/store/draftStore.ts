@@ -13,6 +13,7 @@ import {
     createSeries,
     finishGame,
     redo,
+    setGameFirstSelection,
     undo,
 } from '../core/rules';
 import type {FearlessVariant, SeriesFormat, SeriesState, Side} from '../core/rules';
@@ -100,6 +101,7 @@ export interface DraftStoreState {
     readonly setFormat: (format: SeriesFormat) => void;
     readonly setVariant: (variant: FearlessVariant) => void;
     readonly setMinComfort: (minComfort: number) => void;
+    readonly setFirstSelection: (side: Side) => void;
     readonly draftChampion: (championId: string) => void;
     readonly recordGameWinner: (winnerSide: Side) => void;
     readonly undoAction: () => void;
@@ -196,6 +198,18 @@ export const useDraftStore = create<DraftStoreState>((set, get) => ({
     setMinComfort: (minComfort) => {
         const clamped = Math.max(1, Math.min(10, Math.round(minComfort)));
         set({minComfort: clamped});
+    },
+
+    setFirstSelection: (side) => {
+        const state = get();
+        try {
+            const next = setGameFirstSelection(state.series, side);
+            set({series: next, lastError: null});
+        } catch (err: unknown) {
+            const message =
+                err instanceof DraftRuleError ? err.message : 'Unable to change first selection.';
+            set({lastError: message});
+        }
     },
 
     draftChampion: (championId) => {

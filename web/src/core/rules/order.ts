@@ -1,4 +1,8 @@
-import type { DraftStep, Role, SeriesFormat } from './types.ts';
+import type { DraftStep, Role, SeriesFormat, Side } from './types.ts';
+
+function swapSide(side: Side): Side {
+  return side === 'blue' ? 'red' : 'blue';
+}
 
 export const PRO_ORDER: readonly DraftStep[] = [
   // Ban phase 1: B, R, B, R, B, R
@@ -15,7 +19,7 @@ export const PRO_ORDER: readonly DraftStep[] = [
   { index: 9, phase: 'pick1', kind: 'pick', side: 'blue', slot: 2 },
   { index: 10, phase: 'pick1', kind: 'pick', side: 'blue', slot: 3 },
   { index: 11, phase: 'pick1', kind: 'pick', side: 'red', slot: 3 },
-  // Ban phase 2: R4, B4, R5, B5 (red bans first in phase 2)
+  // Ban phase 2: R4, B4, R5, B5 (non-first side bans first in phase 2)
   { index: 12, phase: 'ban2', kind: 'ban', side: 'red', slot: 4 },
   { index: 13, phase: 'ban2', kind: 'ban', side: 'blue', slot: 4 },
   { index: 14, phase: 'ban2', kind: 'ban', side: 'red', slot: 5 },
@@ -26,6 +30,15 @@ export const PRO_ORDER: readonly DraftStep[] = [
   { index: 18, phase: 'pick2', kind: 'pick', side: 'blue', slot: 5 },
   { index: 19, phase: 'pick2', kind: 'pick', side: 'red', slot: 5 },
 ];
+
+export const PRO_ORDER_RED_FIRST: readonly DraftStep[] = PRO_ORDER.map((step) => ({
+  ...step,
+  side: swapSide(step.side),
+}));
+
+export function draftOrderFor(firstSelection: Side = 'blue'): readonly DraftStep[] {
+  return firstSelection === 'red' ? PRO_ORDER_RED_FIRST : PRO_ORDER;
+}
 
 export interface FormatLimits {
   readonly maxGames: number;

@@ -1,4 +1,4 @@
-import {useEffect, useMemo} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {WinProbabilityBar} from '../../components/WinProbabilityBar.tsx';
 import {OUR_TEAM_ID, getChampionRolesMap, getTeamPlayersComfort} from '../../core/data.ts';
 import type {ChampionRecord} from '../../core/data.ts';
@@ -8,7 +8,10 @@ import {BanStrips} from './BanStrips.tsx';
 import {ChampionPicker} from './ChampionPicker.tsx';
 import {PickColumn} from './PickColumn.tsx';
 import {RemainingPoolsPanel} from './RemainingPoolsPanel.tsx';
+import {Replay} from './Replay.tsx';
+import {formatReplayOptionLabel} from './replayState.ts';
 import {SeriesStrip} from './SeriesStrip.tsx';
+import {useWinModelBarState} from './winModelBridge.ts';
 import styles from './DraftView.module.css';
 
 export function DraftView() {
@@ -24,7 +27,16 @@ export function DraftView() {
     const setMinComfort = useDraftStore((s) => s.setMinComfort);
     const clearError = useDraftStore((s) => s.clearError);
 
+    const [replaySeriesId, setReplaySeriesId] = useState<string | null>(null);
+    const activeReplaySeries =
+        replaySeriesId !== null && data.demoSeries?.seriesId === replaySeriesId
+            ? data.demoSeries
+            : null;
+
     useEffect(() => {
+        if (activeReplaySeries !== null) {
+            return;
+        }
         function handleKeyDown(event: KeyboardEvent): void {
             if (!(event.ctrlKey || event.metaKey) || event.altKey) {
                 return;
@@ -49,7 +61,7 @@ export function DraftView() {
         return () => {
             window.removeEventListener('keydown', handleKeyDown);
         };
-    }, [undoAction, redoAction]);
+    }, [undoAction, redoAction, activeReplaySeries]);
 
     const championMap = useMemo(() => {
         const map = new Map<string, ChampionRecord>();
@@ -74,22 +86,80 @@ export function DraftView() {
     );
 
     const activeGame = currentGame(series);
-    const lastAction = activeGame.actions[activeGame.actions.length - 1];
-    const lastActionLabel =
-        lastAction !== undefined
-            ? (championMap.get(lastAction.championId)?.name ?? lastAction.championId)
-            : null;
+    const winInput = useMemo(
+        () => ({
+            series,
+            data,
+            blueTeamId,
+            redTeamId,
+            gameNumber: activeGame.gameNumber,
+            firstSelection: activeGame.firstSelection,
+            actions: activeGame.actions,
+            championMap,
+        }),
+        [series, data, blueTeamId, redTeamId, activeGame, championMap],
+    );
+    const winSnapshot = useWinModelBarState(winInput);
+
+    if (activeReplaySeries !== null) {
+        return (
+            <Replay
+                data={data}
+                demoSeries={activeReplaySeries}
+                championMap={championMap}
+                championRolesMap={championRolesMap}
+                minComfort={minComfort}
+                onExit={() => {
+                    setReplaySeriesId(null);
+                }}
+            />
+        );
+    }
 
     return (
         <div className={styles['layout']}>
+            <div className={styles['viewHeader']}>
+                <div className={styles['viewHeaderTitle']}>
+                    <span className={styles['modeTag']}>SANDBOX</span>
+                    <span className={styles['viewSub']}>
+                        Fearless Draft Simulator ({series.format.toUpperCase()}, {series.variant} lockouts)
+                    </span>
+                </div>
+
+                {data.demoSeries !== null && (
+                    <label className={styles['replayPicker']}>
+                        <span className={styles['replayPickerLabel']}>Replay a real series</span>
+                        <select
+                            className={styles['replaySelect']}
+                            aria-label="Replay a real series"
+                            data-testid="replay-series-select"
+                            value=""
+                            onChange={(event) => {
+                                if (event.target.value !== '') {
+                                    setReplaySeriesId(event.target.value);
+                                }
+                            }}
+                        >
+                            <option value="">Select series...</option>
+                            <option value={data.demoSeries.seriesId}>
+                                {formatReplayOptionLabel(data.demoSeries)}
+                            </option>
+                        </select>
+                    </label>
+                )}
+            </div>
+
             <SeriesStrip/>
 
             <WinProbabilityBar
-                blueWinProb={null}
+                blueWinProb={winSnapshot.blueWinProb}
                 blueTeamName={series.blueTeam}
                 redTeamName={series.redTeam}
-                lastDelta={null}
-                lastActionLabel={lastActionLabel}
+                ourSide={ourSide}
+                bandLo={winSnapshot.bandLo}
+                bandHi={winSnapshot.bandHi}
+                lastDelta={winSnapshot.lastDelta}
+                lastActionLabel={winSnapshot.lastActionLabel}
             />
 
             <BanStrips

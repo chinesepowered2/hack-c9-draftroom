@@ -1,7 +1,7 @@
 import {ChampionIcon} from '../../components/ChampionIcon.tsx';
 import {SideBadge} from '../../components/SideBadge.tsx';
 import type {ChampionRecord} from '../../core/data.ts';
-import {PRO_ORDER, currentGame, currentStep} from '../../core/rules';
+import {currentGame, currentStep, draftOrderFor} from '../../core/rules';
 import type {DraftStep, Role, SeriesState} from '../../core/rules';
 import styles from './BanStrips.module.css';
 
@@ -12,12 +12,20 @@ export interface BanStripsProps {
     readonly ddVersion: string;
 }
 
-const BAN_PHASE_1: readonly DraftStep[] = PRO_ORDER.filter((s) => s.phase === 'ban1');
-const BAN_PHASE_2: readonly DraftStep[] = PRO_ORDER.filter((s) => s.phase === 'ban2');
-
 export function BanStrips({series, championMap, championRolesMap, ddVersion}: BanStripsProps) {
     const game = currentGame(series);
     const activeStep = currentStep(series);
+    const order = draftOrderFor(game.firstSelection);
+    const banPhase1 = order.filter((s) => s.phase === 'ban1');
+    const banPhase2 = order.filter((s) => s.phase === 'ban2');
+    const phase1Caption =
+        game.firstSelection === 'blue'
+            ? 'Ban Phase 1 (6 slots: B1 to R3)'
+            : 'Ban Phase 1 (6 slots: R1 to B3)';
+    const phase2Caption =
+        game.firstSelection === 'blue'
+            ? 'Ban Phase 2 (4 slots: Red bans first)'
+            : 'Ban Phase 2 (4 slots: Blue bans first)';
 
     function renderSlot(step: DraftStep) {
         const action = game.actions[step.index];
@@ -72,13 +80,13 @@ export function BanStrips({series, championMap, championRolesMap, ddVersion}: Ba
     return (
         <section className={styles['container']} aria-label="Ban phases">
             <div className={styles['phaseGroup']}>
-                <div className={styles['phaseCaption']}>Ban Phase 1 (6 slots: B1 to R3)</div>
-                <div className={styles['slotsPhase1']}>{BAN_PHASE_1.map(renderSlot)}</div>
+                <div className={styles['phaseCaption']}>{phase1Caption}</div>
+                <div className={styles['slotsPhase1']}>{banPhase1.map(renderSlot)}</div>
             </div>
 
             <div className={styles['phaseGroup']}>
-                <div className={styles['phaseCaption']}>Ban Phase 2 (4 slots: Red bans first)</div>
-                <div className={styles['slotsPhase2']}>{BAN_PHASE_2.map(renderSlot)}</div>
+                <div className={styles['phaseCaption']}>{phase2Caption}</div>
+                <div className={styles['slotsPhase2']}>{banPhase2.map(renderSlot)}</div>
             </div>
         </section>
     );

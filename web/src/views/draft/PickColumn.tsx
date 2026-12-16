@@ -2,11 +2,11 @@ import {ChampionIcon} from '../../components/ChampionIcon.tsx';
 import {SideBadge} from '../../components/SideBadge.tsx';
 import type {ChampionRecord} from '../../core/data.ts';
 import {
-    PRO_ORDER,
     ROLE_LABELS,
     ROLE_ORDER,
     currentGame,
     currentStep,
+    draftOrderFor,
 } from '../../core/rules';
 import type {Role, SeriesState, Side} from '../../core/rules';
 import styles from './PickColumn.module.css';
@@ -30,7 +30,9 @@ export function PickColumn({
                            }: PickColumnProps) {
     const game = currentGame(series);
     const activeStep = currentStep(series);
-    const pickSteps = PRO_ORDER.filter((s) => s.kind === 'pick' && s.side === side);
+    const pickSteps = draftOrderFor(game.firstSelection).filter(
+        (s) => s.kind === 'pick' && s.side === side,
+    );
 
     return (
         <section

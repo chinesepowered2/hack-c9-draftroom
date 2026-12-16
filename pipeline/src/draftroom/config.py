@@ -10,6 +10,10 @@ REPO_ROOT = PIPELINE_DIR.parent
 DEFAULT_DB_PATH = PIPELINE_DIR / ".data" / "draftroom.duckdb"
 DEFAULT_DDRAGON_DIR = PIPELINE_DIR / ".data" / "ddragon"
 DEFAULT_EXPORT_DIR = REPO_ROOT / "web" / "public" / "data"
+DEFAULT_TRAIN_REPORT_PATH = PIPELINE_DIR / ".data" / "train-report.json"
+DEFAULT_PARITY_FIXTURE_PATH = (
+    REPO_ROOT / "web" / "src" / "core" / "winmodel" / "__fixtures__" / "parity.json"
+)
 DEFAULT_DATA_DIR_REL = "../stl-hackathon-2026-grid-starter"
 
 
@@ -66,4 +70,28 @@ def resolve_export_dir(explicit: str | Path | None = None) -> Path:
         ).expanduser().resolve() if explicit is not None else DEFAULT_EXPORT_DIR
     )
     path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def resolve_train_report_path(explicit: str | Path | None = None) -> Path:
+    """Resolve the git-ignored training report path (default:
+    pipeline/.data/train-report.json)."""
+    path = (
+        Path(
+            explicit,
+        ).expanduser().resolve() if explicit is not None else DEFAULT_TRAIN_REPORT_PATH
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def resolve_parity_fixture_path(explicit: str | Path | None = None) -> Path:
+    """Resolve the browser parity fixture path."""
+    path = (
+        Path(
+            explicit,
+        ).expanduser().resolve() if explicit is not None else
+        DEFAULT_PARITY_FIXTURE_PATH
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
     return path

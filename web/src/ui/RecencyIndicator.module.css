@@ -1,0 +1,50 @@
+.wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 10px;
+}
+
+.bar {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--border-subtle);
+}
+
+.bar1 {
+  height: 4px;
+}
+
+.bar2 {
+  height: 7px;
+}
+
+.bar3 {
+  height: 10px;
+}
+
+.tier_high .active {
+  background: var(--ok-accent);
+}
+
+.tier_medium .active {
+  background: var(--c9-blue);
+}
+
+.tier_low .active {
+  background: var(--warn-accent);
+}
+
+.label {
+  color: var(--text-secondary);
+}

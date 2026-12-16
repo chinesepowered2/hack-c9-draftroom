@@ -31,6 +31,7 @@ export interface DraftAction {
 
 export interface GameState {
   readonly gameNumber: number;
+  readonly firstSelection: Side;
   readonly actions: readonly DraftAction[];
   readonly winnerSide: Side | null;
   readonly finished: boolean;
@@ -42,17 +43,20 @@ export interface SeriesConfig {
   readonly blueTeam: string;
   readonly redTeam: string;
   readonly championPool: readonly string[];
+  readonly firstSelection?: Side;
 }
 
 export type SeriesEvent =
   | { readonly type: 'action'; readonly championId: string }
-  | { readonly type: 'finishGame'; readonly winnerSide: Side };
+  | { readonly type: 'finishGame'; readonly winnerSide: Side; readonly nextFirstSelection?: Side }
+  | { readonly type: 'setFirstSelection'; readonly firstSelection: Side };
 
 export interface SeriesState {
   readonly format: SeriesFormat;
   readonly variant: FearlessVariant;
   readonly blueTeam: string;
   readonly redTeam: string;
+  readonly initialFirstSelection: Side;
   readonly championPool: readonly string[];
   readonly games: readonly GameState[];
   readonly currentGameIndex: number;
@@ -107,6 +111,7 @@ export type DraftRuleErrorCode =
   | 'SERIES_COMPLETE'
   | 'GAME_COMPLETE'
   | 'GAME_INCOMPLETE'
+  | 'FIRST_SELECTION_LOCKED'
   | 'UNKNOWN_CHAMPION'
   | 'ALREADY_USED_IN_GAME'
   | 'LOCKED_OUT'
