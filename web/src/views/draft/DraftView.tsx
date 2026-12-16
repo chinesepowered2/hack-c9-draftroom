@@ -7,11 +7,12 @@ import {useDraftStore} from '../../store/draftStore.ts';
 import {BanStrips} from './BanStrips.tsx';
 import {ChampionPicker} from './ChampionPicker.tsx';
 import {PickColumn} from './PickColumn.tsx';
+import {RecsPanel} from './RecsPanel.tsx';
 import {RemainingPoolsPanel} from './RemainingPoolsPanel.tsx';
 import {Replay} from './Replay.tsx';
 import {formatReplayOptionLabel} from './replayState.ts';
 import {SeriesStrip} from './SeriesStrip.tsx';
-import {useWinModelBarState} from './winModelBridge.ts';
+import {useWinModelBridge} from './winModelBridge.ts';
 import styles from './DraftView.module.css';
 
 function isEditableElement(element: Element | null): boolean {
@@ -102,8 +103,11 @@ export function DraftView() {
         () => getTeamPlayersComfort(data, redTeamId, 'red'),
         [data, redTeamId],
     );
+    const ourPlayers = ourSide === 'blue' ? bluePlayers : redPlayers;
+    const opponentPlayers = ourSide === 'blue' ? redPlayers : bluePlayers;
 
     const activeGame = currentGame(series);
+    const opponentTeamName = ourSide === 'blue' ? series.redTeam : series.blueTeam;
     const winInput = useMemo(
         () => ({
             series,
@@ -117,7 +121,8 @@ export function DraftView() {
         }),
         [series, data, blueTeamId, redTeamId, activeGame, championMap],
     );
-    const winSnapshot = useWinModelBarState(winInput);
+    const winBridge = useWinModelBridge(winInput);
+    const winSnapshot = winBridge.snapshot;
 
     if (activeReplaySeries !== null) {
         return (
@@ -197,15 +202,37 @@ export function DraftView() {
                         championRolesMap={championRolesMap}
                         ddVersion={data.manifest.ddVersion}
                     />
-                    <RemainingPoolsPanel
-                        side="blue"
-                        teamName={series.blueTeam}
-                        series={series}
-                        players={bluePlayers}
-                        championMap={championMap}
-                        minComfort={minComfort}
-                        onChangeMinComfort={setMinComfort}
-                    />
+                    {ourSide === 'blue' ? (
+                        <RecsPanel
+                            data={data}
+                            series={series}
+                            blueTeamId={blueTeamId}
+                            redTeamId={redTeamId}
+                            opponentTeamId={opponentTeamId}
+                            opponentTeamName={opponentTeamName}
+                            ourTeamId={OUR_TEAM_ID}
+                            ourSide={ourSide}
+                            teamName={series.blueTeam}
+                            ourPlayers={ourPlayers}
+                            opponentPlayers={opponentPlayers}
+                            championMap={championMap}
+                            predictFn={winBridge.predictFn}
+                            matchups={winBridge.matchups}
+                            minComfort={minComfort}
+                            onChangeMinComfort={setMinComfort}
+                            onApply={draftChampion}
+                        />
+                    ) : (
+                        <RemainingPoolsPanel
+                            side="blue"
+                            teamName={series.blueTeam}
+                            series={series}
+                            players={bluePlayers}
+                            championMap={championMap}
+                            minComfort={minComfort}
+                            onChangeMinComfort={setMinComfort}
+                        />
+                    )}
                 </div>
 
                 <ChampionPicker
@@ -226,15 +253,37 @@ export function DraftView() {
                         championRolesMap={championRolesMap}
                         ddVersion={data.manifest.ddVersion}
                     />
-                    <RemainingPoolsPanel
-                        side="red"
-                        teamName={series.redTeam}
-                        series={series}
-                        players={redPlayers}
-                        championMap={championMap}
-                        minComfort={minComfort}
-                        onChangeMinComfort={setMinComfort}
-                    />
+                    {ourSide === 'red' ? (
+                        <RecsPanel
+                            data={data}
+                            series={series}
+                            blueTeamId={blueTeamId}
+                            redTeamId={redTeamId}
+                            opponentTeamId={opponentTeamId}
+                            opponentTeamName={opponentTeamName}
+                            ourTeamId={OUR_TEAM_ID}
+                            ourSide={ourSide}
+                            teamName={series.redTeam}
+                            ourPlayers={ourPlayers}
+                            opponentPlayers={opponentPlayers}
+                            championMap={championMap}
+                            predictFn={winBridge.predictFn}
+                            matchups={winBridge.matchups}
+                            minComfort={minComfort}
+                            onChangeMinComfort={setMinComfort}
+                            onApply={draftChampion}
+                        />
+                    ) : (
+                        <RemainingPoolsPanel
+                            side="red"
+                            teamName={series.redTeam}
+                            series={series}
+                            players={redPlayers}
+                            championMap={championMap}
+                            minComfort={minComfort}
+                            onChangeMinComfort={setMinComfort}
+                        />
+                    )}
                 </div>
             </div>
         </div>

@@ -4,6 +4,67 @@ Every headless Junie run is logged here: date, task, model, session, files chang
 Prompt texts and per-prompt token and cost logs live in `~/.junie/logs/log-prompt-*.log` on the VM;
 run JSON (sessionId, result, changes, llmUsage) is captured per run in `~/.capy/work/runs/`.
 
+## 2026-12-16 05:41 UTC - c6 denominator semantics fix on Nexus - PASS (3m54s)
+
+- Deeper defect behind the same symptom, found by reading the pipeline SQL: teamChamp rows carry the
+  TEAM's slice games on every champion row, but only for slices where the champion was involved.
+  Summing one champion's rows therefore undercounted the denominator (a 1-of-1 habit that was really
+  1-of-30). c6 rebuilds slice totals from unique (team, patch, side, bucket) keys, sums them per bucket
+  and per side, uses champion rows only as numerators, and makes opponentPriority delegate to the
+  index (one math path). Empty buckets now shrink toward the side prior instead of returning it raw.
+- Regression test reproduces the exact bug (3 patches, champion in 1). 148/148 tests green.
+  Conductor browser check: top bans now Rumble/Ryze/Gnar with priors 0.35/0.32/0.32 over n=3 red-side
+  games in 2026-S3, consistent with the scout and how-to-win pools. Coach-defensible.
+
+## 2026-12-16 05:36 UTC - c5 propensity index on Nexus - PASS (1m07s)
+
+- Perf: buildPropensityIndex makes one pass over teamChamp instead of a full scan per champion
+  (about 9M row visits per render before). opponentPriority kept for tests, index parity test added.
+  Full e2e wall time dropped from 25.2s to 13.9s; the load-dependent macro e2e flake disappeared.
+
+## 2026-12-16 05:33 UTC - c4 recommendation quality fix on Nexus - PASS (2m18s)
+
+- Conductor browser review caught a ranking defect: top ban suggestion rested on a one-game slice
+  ("raw 1 of 1, n=1") summed across ALL patch windows while the scout filters to the current window.
+- Fix in core/recommend only: opponentPriority now window-filtered (default = scout's latest window
+  with data via selectScoutFilterOptions) and shrunk toward the team's overall same-side rate with
+  K=5 weighted games; no-side-data scores 0; empty bucket falls back to the prior; evidence line shows
+  raw counts, window and prior with n. RecommendInput.patchWindow override added; opponentMostLikely
+  uses the same path. 6 new tests, 145/145 green, lint clean. README formula updated to match.
+
+## 2026-12-16 05:27 UTC - Wave 2 features on Nexus, 6 chunks (c1,c2,c3,d1,d2,d3) - PASS (39m total)
+
+- c1 (9m24s): core/recommend module: 8 evidence-carrying components, presets, deterministic ranking,
+  opponent-most-likely, formula README, unit tests. c2 (7m59s): RecsPanel + Pools wired into the draft
+  view, click-to-apply, R cycle + Enter apply, opponent-thinking line, weights popover, e2e.
+- c3 (4m52s): core/howto view-model + How-to-win view: exploitation cards sorted by G1 rate x positive
+  G2 lift, role filters, Wilson CIs, copy card, e2e. Uses the corrected disjoint cohorts from R2a.
+- d1 (3m36s): core/planner tree: win/lose branches, lockout inheritance along paths, serialization,
+  storage, tests. d2 (7m31s): planner view: plan list, node editor, pools projection, print sheet,
+  JSON export/import, e2e. d3 (5m33s): core/macro selectors + MacroPanel: SVG 24x24 jungler density
+  map, modal path arrows, start-side split, objective distribution and timing, e2e.
+- Conductor verification: pnpm lint + 139/139 Vitest (13 files) + build + 14/14 Playwright green.
+  Browser pass over all four surfaces confirmed live behavior (scout-driven windows, LYON how-to-win
+  cards with CIs, Bo3 plan creation with pools projection and branch placeholders, Inspired macro map
+  with n=12 red-side Xin Zhao paths, first objective n=94). Qodana green on e1725ca meanwhile.
+
+## 2026-12-16 04:45 UTC - R2b on Nexus, chunked (b2, b1, b3, b4) - PASS
+
+- Model: custom:nexus, chunked surgical prompts, sequential runner. b2 hit the 150-step limit at its
+  final reporting step but ALL its edits had landed (verified: g2Open*/overallG1* parsers, DataRole
+  'unassigned', patchWindowRank comparator, manifest tolerance, re-pinned integration counts).
+- b1: win bar bridge rewritten to the real selectWinProbability + loader (glob hack removed); live
+  artifact test; e2e asserts a percentage after picks. Verified live by conductor: pre-draft C9 38.5%
+  (band 34.3..41.8%) vs LYON 61.5%, delta chip and band render, C9-perspective flip intact.
+- b3: team variant lockouts keyed by team id with side-swap support, ban-of-locked semantics aligned,
+  remainingPool explicit side; store initData rebuild only on empty events, variant + redo preserved,
+  mid-draft pool reconciliation; setMinComfort non-finite guard.
+- b4: pick slots B1../R1.. + inferred role when filled; picker ul/li + aria-disabled + activedescendant;
+  skip link without hash change + aria-current nav; pools rows show n + window + low-sample badge, Warn
+  control on both panels; focus handling on reset; shortcut guards; --text-muted contrast fix + test.
+- Conductor verification: pnpm lint + 85/85 Vitest + build + 8/8 e2e green; browser pass confirms the
+  fixes visually. Combined review-fix milestone pushed as e1725ca with the pipeline half.
+
 ## 2026-12-16 04:21 UTC - R2a on Nexus, chunked (probe + a2..a6) - PASS
 
 - Nexus behavior finding: large multi-fix tasks loop on exploration (attempt 2 burned 400 steps / 746

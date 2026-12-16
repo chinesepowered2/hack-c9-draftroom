@@ -1,0 +1,148 @@
+.printSheet {
+  display: none;
+}
+
+@media print {
+  :global(body) {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  :global(body) * {
+    visibility: hidden;
+  }
+
+  .printSheet,
+  .printSheet * {
+    visibility: visible;
+  }
+
+  .printSheet {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    background: #ffffff;
+    color: #000000;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 11pt;
+    line-height: 1.35;
+  }
+
+  .printHeader {
+    border-bottom: 2px solid #000000;
+    padding-bottom: 8pt;
+    margin-bottom: 12pt;
+  }
+
+  .printTitle {
+    margin: 0 0 4pt;
+    font-size: 18pt;
+  }
+
+  .printTeams {
+    margin: 0 0 4pt;
+    font-size: 13pt;
+    font-weight: 700;
+  }
+
+  .printMeta {
+    margin: 0;
+    font-size: 10pt;
+  }
+
+  .printGame {
+    break-after: page;
+    page-break-after: always;
+    break-inside: auto;
+  }
+
+  .printGame:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .gameHeader {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12pt;
+    border-bottom: 1px solid #000000;
+    margin-bottom: 4pt;
+  }
+
+  .gameTitle {
+    margin: 0;
+    font-size: 15pt;
+  }
+
+  .gameOutcome {
+    font-size: 10pt;
+    font-weight: 700;
+  }
+
+  .gameMeta {
+    margin: 0 0 8pt;
+    font-size: 10pt;
+  }
+
+  .printActions {
+    list-style: none;
+    margin: 0 0 10pt;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 18pt;
+  }
+
+  .printAction {
+    display: grid;
+    grid-template-columns: 16pt 44pt 1fr 110pt 70pt;
+    gap: 4pt;
+    padding: 1.5pt 0;
+    border-bottom: 0.5pt solid #9a9a9a;
+    font-size: 9.5pt;
+    break-inside: avoid;
+  }
+
+  .printActionIndex {
+    text-align: right;
+  }
+
+  .printActionKind {
+    font-weight: 700;
+  }
+
+  .printActionChampion {
+    font-weight: 600;
+  }
+
+  .printActionRoles {
+    font-size: 8.5pt;
+  }
+
+  .printSection {
+    margin-bottom: 8pt;
+    break-inside: avoid;
+  }
+
+  .printSectionTitle {
+    margin: 0 0 3pt;
+    font-size: 11pt;
+  }
+
+  .printNotes {
+    margin: 0;
+    white-space: pre-wrap;
+    font-size: 10pt;
+  }
+
+  .printWarnings {
+    margin: 0;
+    padding-left: 16pt;
+    font-size: 10pt;
+  }
+}

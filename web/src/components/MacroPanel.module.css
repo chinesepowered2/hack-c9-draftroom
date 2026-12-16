@@ -1,0 +1,303 @@
+.panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.windowLabel {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.selectRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.selectLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.select,
+.miniSelect {
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 11px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.select {
+  width: 100%;
+  padding: 3px 4px;
+}
+
+.miniSelect {
+  padding: 1px 3px;
+  font-size: 10px;
+}
+
+.select:hover,
+.miniSelect:hover {
+  background: var(--bg-elevated);
+}
+
+.select:focus-visible,
+.miniSelect:focus-visible {
+  outline: 2px solid var(--c9-blue);
+  outline-offset: 1px;
+}
+
+.boardLine {
+  margin: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--c9-blue);
+  border-radius: var(--radius-sm);
+  background: var(--c9-blue-soft);
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.mapBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.map {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  display: block;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+}
+
+.mapBackdrop {
+  fill: var(--bg-input);
+}
+
+.mapGuides line,
+.mapGuides polyline {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 0.18;
+  opacity: 0.55;
+}
+
+.heatCell {
+  fill: var(--warn-accent);
+}
+
+.pathArrow {
+  stroke: var(--c9-blue);
+  stroke-width: 0.35;
+  fill: none;
+}
+
+.arrowHead {
+  fill: var(--c9-blue);
+}
+
+.pathNode {
+  fill: var(--c9-blue);
+  stroke: var(--bg-input);
+  stroke-width: 0.15;
+}
+
+.mapMeta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.mapLegend {
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+.splitLine {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 4px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.section {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.nText {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.barList {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.barRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 10px;
+}
+
+.barLabel {
+  width: 48px;
+  color: var(--text-secondary);
+}
+
+.barTrack {
+  flex: 1 1 60px;
+  height: 6px;
+  background: var(--bg-elevated);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  background: var(--c9-blue);
+  border-radius: 2px;
+}
+
+.barValue {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sparkline {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.sparkBaseline {
+  stroke: var(--border-strong);
+  stroke-width: 0.5;
+}
+
+.sparkBar {
+  fill: var(--c9-blue);
+}
+
+.sparkMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 9px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.statRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 2px 0;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.statLabel {
+  width: 64px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.statValue {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.avgText {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lowSampleBadge {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 0 4px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}

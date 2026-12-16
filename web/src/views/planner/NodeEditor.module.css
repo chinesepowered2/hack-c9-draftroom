@@ -1,0 +1,331 @@
+.editor {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.editorHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.editorTitleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.editorTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.editorSubtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.setupRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.selectLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.select {
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  color: var(--text-primary);
+  font-size: 12px;
+  min-width: 118px;
+}
+
+.select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.primaryButton,
+.secondaryButton,
+.dangerButton {
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.primaryButton {
+  background: var(--c9-blue);
+  border-color: var(--c9-blue-strong);
+  color: #04101a;
+}
+
+.secondaryButton:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: var(--c9-blue-strong);
+}
+
+.dangerButton {
+  border-color: var(--red-border);
+  background: var(--red-bg);
+  color: var(--red-accent);
+}
+
+.dangerButton:hover {
+  background: rgba(244, 91, 105, 0.24);
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.dangerButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.setupHint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.draftListWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.draftList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.actionItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.actionRow {
+  display: grid;
+  grid-template-columns: 28px 64px 170px minmax(0, 1fr) 96px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  font-size: 12px;
+}
+
+.actionRowDone {
+  background: var(--bg-elevated);
+}
+
+.actionRowCurrent {
+  border-color: var(--c9-blue);
+  background: var(--c9-blue-soft);
+}
+
+.actionIndex {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+
+.actionKind {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.actionSide {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.teamName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actionChampion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.championName {
+  font-weight: 600;
+}
+
+.roleText {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.openText {
+  color: var(--text-muted);
+}
+
+.actionControl {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.selectingText {
+  font-size: 11px;
+  color: var(--c9-blue);
+  font-weight: 600;
+}
+
+.pickerPopover {
+  border: 1px solid var(--c9-blue);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.pickerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.notesBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notesLabel {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.notesInput {
+  width: 100%;
+  resize: vertical;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.branchSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.branchGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.branchCard {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.branchTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.branchSummary {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.branchNotes {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.branchActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .actionRow {
+    grid-template-columns: 24px 56px minmax(0, 1fr) 86px;
+  }
+
+  .actionSide {
+    display: none;
+  }
+}

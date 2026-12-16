@@ -345,4 +345,92 @@ test.describe('Draft Room Fearless Draft board', () => {
         await expect(page.getByTestId('ban-slot-0')).toContainText('Azir');
         await expect(page.getByTestId('ban-slot-1')).toContainText('Vi');
     });
+
+    test('recommendations panel lists top 5 after 6 bans, applies first, expands evidence, and shows opponent thinking', async ({
+        page,
+    }) => {
+        await page.goto('/');
+        await expect(page.getByTestId('live-chip')).toHaveText('LIVE GRID DATA');
+        await expect(page.getByTestId('win-prob-blue')).toContainText('%');
+
+        const search = page.getByTestId('champion-search');
+        for (const action of G1_ACTIONS.slice(0, 6)) {
+            await search.fill(action.search);
+            await page.getByTestId(`champ-tile-${action.key}`).click();
+        }
+
+        await expect(page.getByTestId('recs-tab-recommendations')).toHaveAttribute(
+            'aria-selected',
+            'true',
+        );
+        const recItems = page.getByTestId('recs-list').getByRole('listitem');
+        await expect(recItems).toHaveCount(5);
+        await expect(page.getByTestId('rec-score-0')).toContainText(/\d/);
+        await expect(page.getByTestId('rec-score-bar-0')).toBeVisible();
+
+        await page.getByTestId('rec-evidence-toggle-0').click();
+        const evidence = page.getByTestId('rec-evidence-0');
+        await expect(evidence).toBeVisible();
+        await expect(evidence).toContainText('n=');
+        await expect(evidence).toContainText('Win delta');
+        await expect(evidence).toContainText('%');
+        await expect(evidence).toContainText('before ');
+        await expect(evidence).toContainText('after ');
+        await expect(evidence).toContainText('Counter risk');
+        await expect(evidence).toContainText('Our comfort');
+
+        const appliedName = (await page.getByTestId('rec-champion-0').innerText()).trim();
+        await page.getByTestId('rec-apply-0').click();
+        await expect(page.getByTestId('pick-slot-blue-1')).toContainText(appliedName);
+
+        await expect(page.getByTestId('opponent-thinking')).toContainText(
+            'Opponent thinking: most likely',
+        );
+        await expect(page.getByTestId('opponent-thinking')).toContainText('(n=');
+    });
+
+    test('recommendation weights presets persist and keyboard R cycles then Enter applies', async ({
+        page,
+    }) => {
+        await page.goto('/');
+        const search = page.getByTestId('champion-search');
+        for (const action of G1_ACTIONS.slice(0, 6)) {
+            await search.fill(action.search);
+            await page.getByTestId(`champ-tile-${action.key}`).click();
+        }
+
+        await page.getByTestId('recs-weights-button').click();
+        const popover = page.getByTestId('recs-weights-popover');
+        await expect(popover).toBeVisible();
+        await expect(page.getByTestId('recs-preset-standard')).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        );
+        await expect(page.getByTestId('recs-weights-values')).toContainText(
+            'Opponent priority ban',
+        );
+        await expect(page.getByTestId('recs-weights-values')).toContainText('1.00');
+
+        await page.getByTestId('recs-preset-denial-heavy').click();
+        await expect(page.getByTestId('recs-preset-denial-heavy')).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        );
+        await expect(page.getByTestId('recs-weights-values')).toContainText('1.80');
+        const stored = await page.evaluate(() =>
+            window.localStorage.getItem('draftroom.recs.weightsPreset'),
+        );
+        expect(stored).toBe('denial-heavy');
+
+        await page.keyboard.press('Escape');
+        await expect(popover).toHaveCount(0);
+
+        await page.keyboard.press('r');
+        await expect(page.getByTestId('rec-apply-0')).toBeFocused();
+        await page.keyboard.press('r');
+        await expect(page.getByTestId('rec-apply-1')).toBeFocused();
+        const appliedName = (await page.getByTestId('rec-champion-1').innerText()).trim();
+        await page.keyboard.press('Enter');
+        await expect(page.getByTestId('pick-slot-blue-1')).toContainText(appliedName);
+    });
 });

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ComingSoonPanel } from './components/ComingSoonPanel.tsx';
 import { ContextBar } from './components/ContextBar.tsx';
 import { NAV_ITEMS, parseHashToView } from './core/navigation.ts';
 import type { AppView } from './core/navigation.ts';
 import { useDraftStore } from './store/draftStore.ts';
 import { DraftView } from './views/draft/DraftView.tsx';
+import { HowToView } from './views/howto/HowToView.tsx';
+import { PlannerView } from './views/planner/PlannerView.tsx';
 import { ScoutView } from './views/scout/ScoutView.tsx';
 import styles from './App.module.css';
 
@@ -62,13 +63,10 @@ export function App() {
           <ScoutView key="scout" defaultSelfScout={false} />
         ) : activeView === 'self-scout' ? (
           <ScoutView key="self-scout" defaultSelfScout={true} />
+        ) : activeView === 'planner' ? (
+          <PlannerView />
         ) : (
-          <ComingSoonPanel
-            item={activeNavItem}
-            onOpenDraft={() => {
-              selectView('draft');
-            }}
-          />
+          <HowToView />
         )}
       </main>
 

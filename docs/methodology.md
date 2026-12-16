@@ -131,8 +131,40 @@ its n; small samples like this are context, not predictions.
 
 ## 7. Recommendations
 
-(to be completed after the recommendation milestone: scoring components, weights, counter-risk, denial
-value across the remaining series, evidence attached to every line)
+The recommender ranks every legal action for the current turn and keeps the top five. It is a weighted
+sum of transparent components, not a black box: every recommendation carries one evidence line per
+component with its value, its sample size n and a low-sample badge below n=5. The full contract,
+including the exact formulas, lives next to the code in `web/src/core/recommend/README.md`.
+
+Components (weights for the Standard preset in parentheses):
+
+- **Opponent priority** (ban 1.0, pick 0.4): the opponent's recency-weighted pick propensity on their
+  side in the current game-number bucket, filtered to the current patch window (the same default window
+  the scout uses). Small slices are shrunk toward the team's overall same-side rate for that champion
+  with K=5 weighted games: `value = (rwPicks + 5 * prior) / (teamGames + 5)`, where teamGames is the
+  opponent's total games in the bucket, not the games the champion appeared in. A champion the team
+  never played on that side in the window scores 0 rather than an invented signal. The evidence line
+  shows the raw counts against team games, the window, and the prior with its n, so a one-game habit
+  can never masquerade as a strong tendency.
+- **Comfort hit** (ban 1.2): sum of the opponent players' champion comfort shares (share of their
+  recency-weighted games on that champion). Banning a champion that is one player's whole identity is
+  worth more than banning a champion five players dabble in. Evidence lists the players and shares.
+- **Denial value** (0.8): propensity times the fraction of series games still unplayed times a thin-pool
+  factor `1 / (1 + remaining / 4)` on the most threatened opponent player's remaining Fearless pool.
+  The same ban is worth more in game 1 than in game 5, and more when it empties an already-thin pool.
+- **Win delta** (picks 2.0): the calibrated win model re-evaluated after the candidate pick. When the
+  opponent picks next, their two most comfortable legal replies are each simulated and the results
+  averaged, an explicit approximation of best response. Evidence shows the number of model readings.
+- **Counter risk** (picks -0.6): mean same-role matchup edge of the opponent's still-legal remaining
+  pool against the candidate pick, from the shrunk matchup aggregates. Subtracted, with n = counters.
+- **Our comfort** (picks 1.0): our players' comfort shares on the champion, same math as comfort hit.
+- **Flex bonus** (picks 0.3): normalized entropy of the champion's flex-role shares restricted to roles
+  our remaining players can still field, rewarding picks that keep the draft ambiguous.
+
+Presets ship as Standard, Denial-heavy (denial 1.8) and Comfort-first (our comfort 2.0); every weight is
+also adjustable in the UI popover, and evidence for zero-weight components is still shown. Ties break
+deterministically by champion name. On the opponent's turn the same propensities drive a "most likely"
+line instead of recommendations, so the coach sees the threat model both ways.
 
 ## 8. Honesty rules
 

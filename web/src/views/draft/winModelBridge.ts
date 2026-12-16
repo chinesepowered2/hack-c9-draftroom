@@ -1,12 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ChampionRecord, DraftRoomData } from '../../core/data.ts';
+import type { PredictFn } from '../../core/recommend';
 import type { DraftAction, SeriesState, Side } from '../../core/rules';
 import {
   buildDatasetsFromDraftRoomData,
   loadWinModelArtifacts,
   selectWinProbability,
 } from '../../core/winmodel';
-import type { LoadedWinModelArtifacts, WinModelDatasets } from '../../core/winmodel';
+import type {
+  LoadedWinModelArtifacts,
+  MatchupsDataset,
+  WinModelDatasets,
+  WinPrediction,
+  WinSelectorContext,
+} from '../../core/winmodel';
 
 export interface WinBarSnapshotInput {
   readonly series: SeriesState;
@@ -25,6 +32,12 @@ export interface WinBarSnapshot {
   readonly bandHi: number | null;
   readonly lastDelta: number | null;
   readonly lastActionLabel: string | null;
+}
+
+export interface WinModelBridgeState {
+  readonly snapshot: WinBarSnapshot;
+  readonly predictFn: PredictFn | null;
+  readonly matchups: MatchupsDataset | null;
 }
 
 let cachedArtifactsPromise: Promise<LoadedWinModelArtifacts> | null = null;
@@ -113,7 +126,23 @@ export function computeWinBarSnapshot(
   return computeWinBarSnapshotFromDatasets(input, datasets);
 }
 
-export function useWinModelBarState(input: WinBarSnapshotInput): WinBarSnapshot {
+export function createWinPredictFn(
+  datasets: WinModelDatasets | null,
+  context: WinSelectorContext,
+): PredictFn | null {
+  if (datasets === null || datasets.model === null) {
+    return null;
+  }
+  return (state: SeriesState): WinPrediction | null => {
+    const reading = selectWinProbability(state, datasets, context);
+    if (!reading.available) {
+      return null;
+    }
+    return { p: reading.p, lo: reading.lo, hi: reading.hi };
+  };
+}
+
+function useWinModelDatasets(data: DraftRoomData): WinModelDatasets | null {
   const [artifacts, setArtifacts] = useState<LoadedWinModelArtifacts | null>(null);
 
   useEffect(() => {
@@ -128,13 +157,34 @@ export function useWinModelBarState(input: WinBarSnapshotInput): WinBarSnapshot 
     };
   }, []);
 
-  const datasets = useMemo(
-    () => (artifacts === null ? null : assembleWinModelDatasets(artifacts, input.data)),
-    [artifacts, input.data],
-  );
-
   return useMemo(
+    () => (artifacts === null ? null : assembleWinModelDatasets(artifacts, data)),
+    [artifacts, data],
+  );
+}
+
+export function useWinModelBridge(input: WinBarSnapshotInput): WinModelBridgeState {
+  const datasets = useWinModelDatasets(input.data);
+  const snapshot = useMemo(
     () => computeWinBarSnapshotFromDatasets(input, datasets),
     [input, datasets],
   );
+  const predictFn = useMemo(
+    () =>
+      createWinPredictFn(datasets, {
+        blueTeamId: input.blueTeamId,
+        redTeamId: input.redTeamId,
+        firstSelectionSide: input.firstSelection,
+      }),
+    [datasets, input.blueTeamId, input.redTeamId, input.firstSelection],
+  );
+  const matchups = datasets === null ? null : datasets.matchups;
+  return useMemo(
+    () => ({ snapshot, predictFn, matchups }),
+    [snapshot, predictFn, matchups],
+  );
+}
+
+export function useWinModelBarState(input: WinBarSnapshotInput): WinBarSnapshot {
+  return useWinModelBridge(input).snapshot;
 }
