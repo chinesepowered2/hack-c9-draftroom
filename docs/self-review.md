@@ -9,7 +9,7 @@ Evidence: a reproducible uv-managed pipeline (745 series streamed without decomp
 tests, incremental rebuilds), recency-weighted aggregates with sample discipline, a calibrated win
 model validated time-split against an Elo baseline with browser parity fixtures, a policy-gated
 export layer with negative tests, a strict-TS rules engine that confirms the 2026 first-selection
-rule from the data, and 148 Vitest + 31 Playwright tests including the five-beat demo story on real
+rule from the data, and 162 Vitest + 31 Playwright tests including the five-beat demo story on real
 exported data. Qodana green on every milestone push. Measured: 146 KB gzip JS, first interactive
 draft view in about 0.6s locally.
 Why not 10: the win model gives up a little accuracy to calibration versus Elo-only, opponent

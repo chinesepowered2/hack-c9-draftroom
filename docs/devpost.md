@@ -49,6 +49,6 @@ React, Vite, Vitest, Playwright, pnpm, GitHub Actions, AGPL-3.0.
 ## Try it / test it
 
 - App: open the live URL in the README. Works offline after first load.
-- Judges' checks: `pnpm -C web lint`, `pnpm -C web test` (148 unit tests), `pnpm -C web test:e2e`
+- Judges' checks: `pnpm -C web lint`, `pnpm -C web test` (162 unit tests), `pnpm -C web test:e2e`
   (Playwright demo story on real exported data). Pipeline: `uv run pytest` in `pipeline/` (77 tests),
   rebuild with `uv run draftroom ingest|build|train|export` given the GRID license.

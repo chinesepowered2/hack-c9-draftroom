@@ -114,7 +114,7 @@ The web app is fully static:
 cd web && pnpm install && pnpm dev      # or: pnpm build && pnpm preview
 ```
 
-Judging checks: `pnpm -C web lint`, `pnpm -C web test` (Vitest, 148 tests), `pnpm -C web test:e2e`
+Judging checks: `pnpm -C web lint`, `pnpm -C web test` (Vitest, 162 tests), `pnpm -C web test:e2e`
 (Playwright, includes the five-beat demo story against real exported data). The pipeline is
 reproducible for anyone with the GRID license: `cd pipeline && uv run draftroom ingest && uv run
 draftroom build && uv run draftroom train && uv run draftroom export`, tests via `uv run pytest`.
