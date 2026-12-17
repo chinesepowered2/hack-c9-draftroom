@@ -47,21 +47,24 @@ is direct (Cloud9 coaching workflow + JetBrains-built + GRID data) rather than d
 Why not 10: the core scouting concept exists in commercial tools; the novelty is the Fearless-native
 modeling and evidence discipline, which is an extension of known ideas done rigorously.
 
-## Presentation: 8/10 (final score set after the video ships)
+## Presentation: 9/10 (final)
 
-Evidence: judge-first README (pitch, sponsor table, section per tool, Mermaid diagram), Devpost copy,
-methodology with measured numbers, auditable junie-log and air-usage ledgers, a demo script whose
-spoken numbers are verified against the exports, IDE footage, and the shipped vertical AI-workflow
-video (release v1.0.0, ElevenLabs narration, transcription-verified burned captions). The five-beat
-demo narration is already recorded; the video and six 1920x1080 screenshots attach on deployment.
-Why not 9-10 yet: the video and screenshots depend on the owner's deployment; until they are attached
-and the README links resolve, presentation is incomplete. This is the weakest criterion right now,
-so it gets the remaining effort: finalize media, verify captions by transcription, wire the release
-and live URLs, re-check every README claim.
+Evidence: judge-first README (pitch, live URL and video links at the top, sponsor table, section per
+tool, Mermaid diagram), Devpost copy, methodology with measured numbers, auditable junie-log and
+air-usage ledgers. Shipped media, all recorded against the deployed site
+(hack-c9-draftroom.vercel.app): the 2:31 five-beat product demo (video.mp4) and the 54s vertical
+AI-workflow story (YouTube + release), both with ElevenLabs Jessica narration and burned-in captions
+verified by transcribing the final mp4s (92.8% and 91% word match, every diff a proper-noun
+spelling); spoken numbers checked against the pixels (Vi 70.2% 2/3, Azir 35% 8/23, 25% 2/8, 63%
+5/8); seven 1920x1080 screenshots in demo/screenshots and on release v1.0.0, plus a 1280x720
+thumbnail.
+Why not 10: the repo stays private by owner decision, so repo and release links need judge access;
+the demo video's YouTube mirror is an optional owner step.
 
 ## Weakest-first plan (standing instruction)
 
-1. Presentation: deployment handoff is with the owner (needs-user 5); on URL arrival, record, caption,
-   verify, release, link. No other criterion is blocked.
-2. Design: any judge-visible nit found during recording gets fixed before recording.
-3. Everything else is above its bar and evidence-backed.
+1. Presentation was the weakest criterion and received the final effort: media shipped, captions
+   transcription-verified, live and video URLs wired into README, AI_SHOWCASE and Devpost copy.
+2. Design: no judge-visible nit surfaced during recording; print layout re-checked at paper width.
+3. Everything else is above its bar and evidence-backed. Remaining owner steps live in
+   docs/needs-user.md (optional JetBrains logins, optional demo-video YouTube mirror).

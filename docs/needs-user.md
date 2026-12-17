@@ -1,14 +1,11 @@
 # Needs the owner (newest first)
 
-## 7. Make the repository public before submitting (2026-12-16 06:58 UTC)
+## 7. Repository visibility - DECIDED: stays private (owner, 2026-12-17)
 
-The repo is currently **private**, so the release media links (ai-workflow.mp4 on v1.0.0, later the
-demo video) and the README references do not resolve for judges. When you are ready to submit,
-flip Settings -> General -> Danger Zone -> Change visibility to public (or add the judges as
-collaborators if the hackathon allows that). I did not flip it myself: exposing a repo is your call.
-What is safe to expose was enforced on every push: no GRID raw data (only policy-tested aggregates
-in web/public/data), no keys, AGPL-3.0 LICENSE in place. The ElevenLabs and Fireworks keys live only
-in the untracked .env on this VM.
+The owner instructed "Do not make the repo public", so visibility stays private. Consequence to
+keep in mind at submission: release media links and repo links in README/Devpost only resolve for
+people with repo access; the YouTube video and the Vercel app are public. If judges need repo
+access, add them as collaborators or share the media files directly.
 
 ## 0. JetBrains AI credits exhausted (2026-12-16 03:45 UTC) - fallback active, top-up optional
 
@@ -70,11 +67,13 @@ the harness bot on every commit. I do not bypass platform controls. If you want 
 `chinesepowered` before submission, say so and do the rewrite on your machine (or relax the harness identity
 setting) and I will verify the result.
 
-## 5. Later: deploy + video URL
+## 5. Deploy - DONE (2026-12-17); remaining: YouTube upload of the demo video
 
-`docs/deploy.md` is ready. When I say the app is ready, you deploy `web/` to Vercel from it and send me the
-URL. I will then take the screenshots and record the demo video against the deployed site, and update README
-and docs with the URL. YouTube upload of `demo/video.mp4` is also yours (the file lands in a GitHub release).
+Deployed by the owner: https://hack-c9-draftroom.vercel.app (from 1d198ce). The AI workflow video is
+on YouTube: https://www.youtube.com/watch?v=r7pGId8bt-E (uploaded by the owner). The product demo
+video, screenshots and thumbnail are recorded against the live site and attached to release v1.0.0.
+Remaining owner step: upload the demo `video.mp4` to YouTube if you want it there too, and send the
+link so I can wire it next to the release link.
 
 ## 6. Junie --review uses a fixed internal Anthropic reviewer (informational)
 

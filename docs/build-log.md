@@ -1,5 +1,19 @@
 # Build log (newest first)
 
+## 2026-12-17 01:05 UTC, deployed and media complete
+
+- Owner deployed to https://hack-c9-draftroom.vercel.app (from 1d198ce) and uploaded the AI workflow
+  video to YouTube. Repo stays private by owner decision (needs-user 7 updated).
+- Product demo recorded against the live site with Playwright video capture at 1920x1080, an injected
+  cursor overlay for readable pointer moves, six beat contexts driven by the e2e testid cookbook.
+  Assembled to 2:31 (target 2:45, cap 3:00): per-beat pacing to the pre-recorded Jessica narration,
+  ASS captions from the TTS character alignment, IDE clip + live-URL endcard. Transcription check:
+  92.8% word match, all diffs proper nouns; spoken numbers verified against the rendered pixels
+  (Vi 70.2% 2/3 scout rows, Azir 35% 8/23 / 25% 2/8 / 63% 5/8 card, replay G3 lockout chips).
+- Seven 1920x1080 screenshots committed to demo/screenshots and uploaded with video.mp4 and the
+  1280x720 thumbnail to release v1.0.0. Live and video URLs wired into README, AI_SHOWCASE and
+  Devpost copy. Self-review Presentation finalized at 9/10.
+
 ## 2026-12-16 06:55 UTC, final stage pushed (1f2308a, c7f7d46); first media shipped
 
 - Both Qodana runs green on the final pushes. App feature-complete; deployment handoff with the

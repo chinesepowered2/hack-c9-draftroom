@@ -1,5 +1,9 @@
 # Draft Room: Fearless Draft prep for Cloud9
 
+**Live app: [hack-c9-draftroom.vercel.app](https://hack-c9-draftroom.vercel.app)**
+**Demo video (2:31): [video.mp4](https://github.com/chinesepowered2/hack-c9-draftroom/releases/download/v1.0.0/video.mp4)** ·
+**AI workflow video (54s): [YouTube](https://www.youtube.com/watch?v=r7pGId8bt-E)** ([mp4](https://github.com/chinesepowered2/hack-c9-draftroom/releases/download/v1.0.0/ai-workflow.mp4))
+
 Cloud9's coaches now prepare for Fearless Draft, where every champion picked in a series is locked out
 of the games that follow, and the old prep tools do not model it. Draft Room turns 1,697 licensed pro
 games from GRID into a scouting and drafting copilot: it answers what the opponent bans and picks and

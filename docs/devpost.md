@@ -48,7 +48,9 @@ React, Vite, Vitest, Playwright, pnpm, GitHub Actions, AGPL-3.0.
 
 ## Try it / test it
 
-- App: open the live URL in the README. Works offline after first load.
+- App: [hack-c9-draftroom.vercel.app](https://hack-c9-draftroom.vercel.app). Works offline after first load.
+- Videos: product demo [video.mp4](https://github.com/chinesepowered2/hack-c9-draftroom/releases/download/v1.0.0/video.mp4),
+  AI workflow on [YouTube](https://www.youtube.com/watch?v=r7pGId8bt-E).
 - Judges' checks: `pnpm -C web lint`, `pnpm -C web test` (162 unit tests), `pnpm -C web test:e2e`
   (Playwright demo story on real exported data). Pipeline: `uv run pytest` in `pipeline/` (77 tests),
   rebuild with `uv run draftroom ingest|build|train|export` given the GRID license.

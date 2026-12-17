@@ -27,6 +27,10 @@ Once Air is connected, `air limit` and `air gateway log` metadata will be record
 
 Helpers: gpt-6-luna and gemini-3.5-flash-lite (small change-summary calls), cents per run, included above.
 
+**Narration (ElevenLabs, separate quota):** 2,583 characters synthesized across the two videos
+(13 segments, voice Jessica, model eleven_multilingual_v2, with-timestamps endpoint for caption
+alignment). Transcription verification runs faster-whisper base.en locally on the VM, no API cost.
+
 **Credit exhaustion:** JetBrains AI balance ran out at about 03:45 UTC during R2a ("Insufficient account
 balance"). Per the owner's standing instruction, every run since then uses the Nexus fallback
 (`--model custom:nexus`, Fireworks, model reported as "auto", zero-retention endpoint). Junie reports

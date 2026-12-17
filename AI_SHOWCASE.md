@@ -44,10 +44,19 @@ and where a judge can verify every claim.
 - git history: one commit per reviewed milestone; commit messages state what shipped.
 - demo/footage: IDE + terminal capture of the agents working (git-ignored, linked from the release).
 
+## Product demo video
+
+[video.mp4](https://github.com/chinesepowered2/hack-c9-draftroom/releases/download/v1.0.0/video.mp4)
+(2:31, 1920x1080, release v1.0.0) is the five-beat coach story recorded against the deployed app:
+scout, drafting with evidence-backed recommendations and the live win bar, Fearless lockouts in a
+real series, the Azir how-to-win exploit, and the branching series planner with its stage sheet.
+Same narration and transcription-verified caption pipeline as the workflow video.
+
 ## Vertical workflow video
 
+Watch on [YouTube](https://www.youtube.com/watch?v=r7pGId8bt-E), or the source
 [ai-workflow.mp4](https://github.com/chinesepowered2/hack-c9-draftroom/releases/download/v1.0.0/ai-workflow.mp4)
-(54s, 1080x1920, release v1.0.0) tells the build story: the Qwen Code conductor and Junie builder
+(54s, 1080x1920, release v1.0.0). It tells the build story: the Qwen Code conductor and Junie builder
 crew, the credit-exhaustion fallback to Fireworks Nexus, the fake-100%-habit bug found in review and
 fixed at the SQL root, and the final gate (162 unit + 31 e2e + 77 pipeline tests, Qodana green).
 Narration is ElevenLabs Jessica; captions are burned in and verified by transcribing the final mp4
