@@ -1,5 +1,18 @@
 # Build log (newest first)
 
+## 2026-12-17 01:30 UTC, demo on YouTube, visibility plan corrected, claim audit
+
+- Owner uploaded the demo video: https://www.youtube.com/watch?v=K3ocMAJHWxg. Wired next to the
+  live app and the AI workflow link in README, AI_SHOWCASE.md and docs/devpost.md; needs-user 5
+  closed out, script and self-review references updated.
+- needs-user 7 corrected per owner: hackathon rules require a public repo, so the owner flips it
+  public at submission time; private until then, judges need no collaborator access.
+- Claim audit for judge-facing docs: the one --review run did use Anthropic models internally
+  (disclosed in docs/air-usage.md and the R2 entry in docs/junie-log.md). Scoped the per-run
+  "No Anthropic" lines in junie-log to "in this run", qualified the model-rule statements in
+  docs/jetbrains.md and the stage-0 entry below with the disclosed exception, and corrected the
+  needs-user fallback wording. No blanket no-Anthropic claim remains; the disclosures stay.
+
 ## 2026-12-17 01:05 UTC, deployed and media complete
 
 - Owner deployed to https://hack-c9-draftroom.vercel.app (from 1d198ce) and uploaded the AI workflow
@@ -124,7 +137,11 @@
 - Keys written to `.env` (mode 600), `git check-ignore .env` passes. Keys are never printed or committed.
 - Junie CLI 26.12.2 (4327.4) installed to `~/.local/bin`. `junie list-models` with the owner key lists
   **gemini-4-neon** (Gemini 4 Neon, efforts low to xhigh, default medium). Full output saved at
-  `docs/list-models-stage0.json`. Model rule: gemini-4-neon only, never Anthropic, never mix.* presets.
+  `docs/list-models-stage0.json`. Model rule: gemini-4-neon only, no Anthropic, no mix.* presets.
+  One disclosed exception happened later: Junie's built-in `--review` reviewer ignored `--model`
+  during the milestone-2 review and used claude-sonnet-5-5 / claude-haiku-5-5 internally ($1.89;
+  itemized in docs/air-usage.md, R2 entry in docs/junie-log.md). All build runs stayed on Neon,
+  then the Nexus fallback; later reviews ran as normal prompted tasks.
 - Every Junie run passes `--share-anonymous-statistics=false` (GRID license: opt out of input retention
   and training wherever the tool allows).
 - Nexus fallback profile committed at `.junie/models/nexus.json` with `${FIREWORKS_API_KEY}` reference.

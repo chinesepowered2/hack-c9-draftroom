@@ -52,14 +52,14 @@ modeling and evidence discipline, which is an extension of known ideas done rigo
 Evidence: judge-first README (pitch, live URL and video links at the top, sponsor table, section per
 tool, Mermaid diagram), Devpost copy, methodology with measured numbers, auditable junie-log and
 air-usage ledgers. Shipped media, all recorded against the deployed site
-(hack-c9-draftroom.vercel.app): the 2:31 five-beat product demo (video.mp4) and the 54s vertical
-AI-workflow story (YouTube + release), both with ElevenLabs Jessica narration and burned-in captions
+(hack-c9-draftroom.vercel.app): the 2:31 five-beat product demo and the 54s vertical
+AI-workflow story (both on YouTube and release v1.0.0), both with ElevenLabs Jessica narration and burned-in captions
 verified by transcribing the final mp4s (92.8% and 91% word match, every diff a proper-noun
 spelling); spoken numbers checked against the pixels (Vi 70.2% 2/3, Azir 35% 8/23, 25% 2/8, 63%
 5/8); seven 1920x1080 screenshots in demo/screenshots and on release v1.0.0, plus a 1280x720
 thumbnail.
-Why not 10: the repo stays private by owner decision, so repo and release links need judge access;
-the demo video's YouTube mirror is an optional owner step.
+Why not 10: repo and release links resolve for judges only after the owner flips the repo public
+at submission time (hackathon rule); it stays private until then.
 
 ## Weakest-first plan (standing instruction)
 
@@ -67,4 +67,4 @@ the demo video's YouTube mirror is an optional owner step.
    transcription-verified, live and video URLs wired into README, AI_SHOWCASE and Devpost copy.
 2. Design: no judge-visible nit surfaced during recording; print layout re-checked at paper width.
 3. Everything else is above its bar and evidence-backed. Remaining owner steps live in
-   docs/needs-user.md (optional JetBrains logins, optional demo-video YouTube mirror).
+   docs/needs-user.md (optional JetBrains logins, repo visibility flip at submission).

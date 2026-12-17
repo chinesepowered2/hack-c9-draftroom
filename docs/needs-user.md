@@ -1,18 +1,18 @@
 # Needs the owner (newest first)
 
-## 7. Repository visibility - DECIDED: stays private (owner, 2026-12-17)
+## 7. Repository visibility - owner flips public at submission (2026-12-17)
 
-The owner instructed "Do not make the repo public", so visibility stays private. Consequence to
-keep in mind at submission: release media links and repo links in README/Devpost only resolve for
-people with repo access; the YouTube video and the Vercel app are public. If judges need repo
-access, add them as collaborators or share the media files directly.
+Hackathon rules require a public repository. Plan per the owner: it stays private until
+submission, then the owner makes it public as part of submitting. Judges need no collaborator
+access; after the flip, repo and release links in README/Devpost resolve for everyone. I do not
+change visibility myself.
 
 ## 0. JetBrains AI credits exhausted (2026-12-16 03:45 UTC) - fallback active, top-up optional
 
 Junie stopped mid-task with "Insufficient account balance. All tokens in your account have been spent."
 Cumulative JetBrains AI spend at that point: about $28.5 (itemized in docs/air-usage.md). Per your
 standing instruction, all further Junie runs use the **Nexus fallback** (Fireworks, zero retention,
-`FIREWORKS_API_KEY`, never Anthropic). Work continues without you. If you want the remaining tasks back
+`FIREWORKS_API_KEY`, no Anthropic models in the fallback). Work continues without you. If you want the remaining tasks back
 on Gemini 4 Neon (it built everything so far and quality has been excellent), top up the JetBrains AI
 balance and say "back to neon"; I will switch immediately and log the change.
 
@@ -67,13 +67,12 @@ the harness bot on every commit. I do not bypass platform controls. If you want 
 `chinesepowered` before submission, say so and do the rewrite on your machine (or relax the harness identity
 setting) and I will verify the result.
 
-## 5. Deploy - DONE (2026-12-17); remaining: YouTube upload of the demo video
+## 5. Deploy and YouTube uploads - DONE (2026-12-17)
 
-Deployed by the owner: https://hack-c9-draftroom.vercel.app (from 1d198ce). The AI workflow video is
-on YouTube: https://www.youtube.com/watch?v=r7pGId8bt-E (uploaded by the owner). The product demo
-video, screenshots and thumbnail are recorded against the live site and attached to release v1.0.0.
-Remaining owner step: upload the demo `video.mp4` to YouTube if you want it there too, and send the
-link so I can wire it next to the release link.
+Deployed by the owner: https://hack-c9-draftroom.vercel.app (from 1d198ce). Both videos are on
+YouTube (uploaded by the owner): demo https://www.youtube.com/watch?v=K3ocMAJHWxg, AI workflow
+https://www.youtube.com/watch?v=r7pGId8bt-E. Links are wired into README, AI_SHOWCASE.md and
+docs/devpost.md; mp4s, screenshots and thumbnail remain on release v1.0.0. Nothing left for you here.
 
 ## 6. Junie --review uses a fixed internal Anthropic reviewer (informational)
 

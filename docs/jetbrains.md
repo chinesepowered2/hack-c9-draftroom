@@ -6,8 +6,11 @@ Everything below is checkable in this repository or in the run logs it links. No
 
 - Junie CLI 26.12.2 (4327.4), installed from junie.jetbrains.com, authenticated with the owner's
   JUNIE_API_KEY (JetBrains AI Ultimate).
-- Model: **gemini-4-neon** (Gemini 4 Neon) pinned on every run, `--effort high` for build tasks.
-  Never an Anthropic model, never a mix.* preset. `junie list-models` output: `docs/list-models-stage0.json`.
+- Model: **gemini-4-neon** (Gemini 4 Neon) pinned on every run, `--effort high` for build tasks,
+  never a mix.* preset; the model rule excluded Anthropic, with one disclosed exception: Junie's
+  built-in `--review` agent ignored `--model` during milestone 2 and used Claude internally
+  (see docs/air-usage.md and the R2 entry in docs/junie-log.md). All build runs used Neon, later
+  the Fireworks Nexus fallback. `junie list-models` output: `docs/list-models-stage0.json`.
 - Junie writes the application code: pipeline, rules engine, web app, tests. The conductor (Qwen Code on the
   VM) plans tasks, writes prompts with acceptance tests, reviews every diff and runs the checks.
 - Evidence: `docs/junie-log.md` (every run: task, model, session id, files, tests, tokens, cost),

@@ -46,8 +46,9 @@ and where a judge can verify every claim.
 
 ## Product demo video
 
+Watch on [YouTube](https://www.youtube.com/watch?v=K3ocMAJHWxg), or the source
 [video.mp4](https://github.com/chinesepowered2/hack-c9-draftroom/releases/download/v1.0.0/video.mp4)
-(2:31, 1920x1080, release v1.0.0) is the five-beat coach story recorded against the deployed app:
+(2:31, 1920x1080, release v1.0.0). It is the five-beat coach story recorded against the deployed app:
 scout, drafting with evidence-backed recommendations and the live win bar, Fearless lockouts in a
 real series, the Azir how-to-win exploit, and the branching series planner with its stage sheet.
 Same narration and transcription-verified caption pipeline as the workflow video.

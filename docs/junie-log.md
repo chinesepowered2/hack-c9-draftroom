@@ -197,7 +197,7 @@ run JSON (sessionId, result, changes, llmUsage) is captured per run in `~/.capy/
 ## 2026-12-16 03:34 UTC - T4: win probability model - PASS (verify at wave end)
 
 - Model: gemini-4-neon, effort high. Session `session-261216-030936-1sek`. $4.4199 Neon
-  (52 calls, 347,209 in / 128,233 out) + $0.034 helpers. No Anthropic.
+  (52 calls, 347,209 in / 128,233 out) + $0.034 helpers. No Anthropic in this run.
 - Delivered: `draftroom train` (chronological decayed Elo K=24 half-life 180d with pre-game rating storage,
   champion strength k=20, player comfort k=8 half-life 120d, DD composition tags, role matchup edge k=10,
   fearless comfort context, 80/20 TIME split, inner-slice C selection C=0.03, B=24 bootstrap L2 logistic
@@ -213,7 +213,7 @@ run JSON (sessionId, result, changes, llmUsage) is captured per run in `~/.capy/
 ## 2026-12-16 03:27 UTC - T5a: first selection + win bar wiring + real replay - PASS (verify at wave end)
 
 - Model: gemini-4-neon, effort high. Session `session-261216-030949-kmyl`. $3.5117 Neon
-  (41 calls, 417,324 in / 86,247 out) + $0.0209 helpers. No Anthropic.
+  (41 calls, 417,324 in / 86,247 out) + $0.0209 helpers. No Anthropic in this run.
 - Delivered: per-game firstSelection in the engine (red-first order table, setGameFirstSelection,
   canChangeFirstSelection, inheritance into new games, old saves default blue), segmented Blue/Red control
   locked after action 1, series strip with first-selection labels, C9-perspective win bar with band +
@@ -225,7 +225,7 @@ run JSON (sessionId, result, changes, llmUsage) is captured per run in `~/.capy/
 ## 2026-12-16 03:26 UTC - T6: opponent scout + self-scout - PASS (verify at wave end)
 
 - Model: gemini-4-neon, effort high. Session `session-261216-030949-1893`. $4.0332 Neon
-  (35 calls, 563,032 in / 103,104 out) + $0.0278 helpers. No Anthropic.
+  (35 calls, 563,032 in / 103,104 out) + $0.0278 helpers. No Anthropic in this run.
 - Delivered: pure selectors in core/scout (slice-dedup ban patterns, phase-2 target bans, first-pick
   priority, shrunk comfort pools, flex distributions, fearless shift movers + Bo5 pool-depth curves,
   two judge summary cards), shared UI atoms (StatBadge, RecencyIndicator, WilsonBar SVG, RoleBadge),
@@ -302,7 +302,7 @@ run JSON (sessionId, result, changes, llmUsage) is captured per run in `~/.capy/
   lockouts in G2, undo/redo, keyboard-only); bundle 85.5 KB gzip JS; zero `as`/any; zero em dashes.
 - llmUsage: gemini-4-neon 42 calls, 458,992 in + 6,008,574 cache in / 95,796 out, $3.7152;
   helper gpt-6-luna 146 calls $0.0224; gemini-3.5-flash-lite 2 calls $0.0037. Total $3.7413.
-- No Anthropic models. No git commit by Junie (conductor commits after review).
+- No Anthropic models in this run. No git commit by Junie (conductor commits after review).
 
 ## 2026-12-16 02:14 UTC - Incident: T2 and T3 killed by session cleanup, resumed
 
@@ -332,7 +332,7 @@ run JSON (sessionId, result, changes, llmUsage) is captured per run in `~/.capy/
   C9 Kia's most frequent 2026 LCS opponent **LYON** (7 series, 22 games). Found the 2026 First
   Selection rule in the data (red drafts first in 141/212 LCS 2026 games), engine contract updated.
 - llmUsage: gemini-4-neon 32 calls, 404,838 in / 74,250 out, $2.917; helper gpt-6-luna 80 calls,
-  18,758 in / 3,477 out, $0.019. Total $2.936. No Anthropic model.
+  18,758 in / 3,477 out, $0.019. Total $2.936. No Anthropic model in this run.
 
 ## 2026-12-16 01:47 UTC - Nexus fallback smoke test - PASS (with note)
 
@@ -353,4 +353,4 @@ run JSON (sessionId, result, changes, llmUsage) is captured per run in `~/.capy/
 - Model: gemini-4-neon. Session: `session-261216-014724-10ku`.
 - Files changed: none (as asked). Result: `neon-ok`.
 - llmUsage: gemini-4-neon 1 call, 14,546 in / 179 out, $0.0463; helper gpt-6-luna 4 calls,
-  2,193 in / 109 out, $0.0003. No Anthropic model anywhere. Total $0.0466.
+  2,193 in / 109 out, $0.0003. No Anthropic model in this run. Total $0.0466.

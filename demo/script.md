@@ -63,5 +63,6 @@ VO: "Built by agents, checked by tests, ready for the coach. Draft Room."
 
 Final cut 2:31 against https://hack-c9-draftroom.vercel.app, all beats above in order. Narration
 ElevenLabs Jessica, captions burned and transcription-verified (92.8% word match, diffs are
-proper-noun spellings only). video.mp4 + thumbnail.png + screenshots on release v1.0.0;
-ai-workflow.mp4 final 54s, also on YouTube (owner upload). Spoken numbers re-verified on screen.
+proper-noun spellings only). video.mp4 + thumbnail.png + screenshots on release v1.0.0. Both videos on YouTube (owner
+uploads): demo https://www.youtube.com/watch?v=K3ocMAJHWxg, ai-workflow (54s)
+https://www.youtube.com/watch?v=r7pGId8bt-E. Spoken numbers re-verified on screen.
