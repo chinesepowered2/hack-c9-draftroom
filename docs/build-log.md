@@ -1,5 +1,14 @@
 # Build log (newest first)
 
+## 2026-12-17 01:45 UTC, README rewritten judge-first
+
+- Per the owner's README brief (also idea.md deliverable 2): four-sentence problem/solution pitch,
+  measured-results strip, sponsor summary table, a detail section per sponsor tool (WebStorm and
+  Cloud9 promoted from table-only rows to full sections), architecture diagram kept. Caveats moved
+  out per idea.md: the Qodana environment-failure note lives in the stage logs, not the pitch.
+  Every claim re-checked against junie-log, air-usage and the jetbrains evidence page; the WebStorm
+  section states exactly the stage-0 and T3 inspect runs that are logged.
+
 ## 2026-12-17 01:30 UTC, demo on YouTube, visibility plan corrected, claim audit
 
 - Owner uploaded the demo video: https://www.youtube.com/watch?v=K3ocMAJHWxg. Wired next to the

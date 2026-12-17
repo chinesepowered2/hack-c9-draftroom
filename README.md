@@ -4,24 +4,41 @@
 **Demo video (2:31): [YouTube](https://www.youtube.com/watch?v=K3ocMAJHWxg)** ([mp4](https://github.com/chinesepowered2/hack-c9-draftroom/releases/download/v1.0.0/video.mp4)) ·
 **AI workflow video (54s): [YouTube](https://www.youtube.com/watch?v=r7pGId8bt-E)** ([mp4](https://github.com/chinesepowered2/hack-c9-draftroom/releases/download/v1.0.0/ai-workflow.mp4))
 
-Cloud9's coaches now prepare for Fearless Draft, where every champion picked in a series is locked out
-of the games that follow, and the old prep tools do not model it. Draft Room turns 1,697 licensed pro
-games from GRID into a scouting and drafting copilot: it answers what the opponent bans and picks and
-how that changes by game number, simulates the full 20-action Fearless draft with live win probability,
-and recommends every ban and pick with the evidence and sample size attached. How-to-win cards, a
-branching series planner with printable coaching sheets and jungler macro maps round out the prep
-workflow, all in a static app that works offline on a coach's laptop.
+Pro League of Legends now drafts under Fearless rules: every champion picked in a series is locked
+out of the games that follow, which turns a Bo5 into a series-resource problem that per-game prep
+tools do not model. Draft Room is the answer for Cloud9's coaches: a scouting and drafting copilot
+built from 1,697 licensed GRID pro games that reads opponent habits by game number, simulates the
+full 20-action Fearless draft with a calibrated in-browser win bar, and backs every ban and pick
+recommendation with its evidence and sample size. How-to-win cards turn the lockout rules themselves
+into exploits, and a branching series planner with printable stage sheets carries the plan to the
+stage. It is a static app that works offline on a coach's laptop, built end to end by JetBrains
+Junie under a Qwen Code conductor, with every claim auditable in this repository.
+
+**Measured, not claimed:**
+
+- **270 automated tests green**: 162 Vitest, 31 Playwright (including the five-beat demo story on
+  real exported data), 77 pytest. Qodana green on every push to main.
+- **Win model beats the Elo baseline** on held-out 2026 games: log loss 0.622 vs 0.627 (339 games),
+  68.1% accuracy, calibrated, with the identical model running in the browser under parity tests
+  against Python.
+- **Fast and unbreakable at the venue**: 146 KB gzip JavaScript, first interactive draft view in
+  about 0.6s, no server, no runtime keys, fully offline after first load.
+- **Agents with an audit trail**: 30+ headless Junie runs logged with files, tests, tokens and cost;
+  a milestone review produced 23 findings and all 23 were fixed with regression tests.
+
+## Sponsors at a glance
 
 | Sponsor / tool | What it did here | Evidence |
 |---|---|---|
 | Junie (JetBrains CLI agent) | Wrote every feature and test from conductor-written task prompts, 30+ headless runs | [docs/junie-log.md](docs/junie-log.md), prompts and run JSONs cited per run |
-| JetBrains AI / Air | Powered Junie on gemini-4-neon, later Fireworks Nexus; every run metered | [docs/air-usage.md](docs/air-usage.md) per-run token and cost ledger |
+| JetBrains AI | Powered Junie on gemini-4-neon, then the Fireworks Nexus fallback; every run metered | [docs/air-usage.md](docs/air-usage.md) per-run token and cost ledger |
 | PyCharm + MCP server | IDE inspections, formatting and problem checks invoked by agents mid-task | [docs/jetbrains.md](docs/jetbrains.md), IDE footage in the demo |
-| Qodana | Static analysis gate on every push to main, green on all milestones | GitHub Actions runs, [docs/jetbrains.md](docs/jetbrains.md) |
-| GRID licensed data | 1,697 pro games 2025-2026, draft actions, players, macro positions | [docs/data-policy.md](docs/data-policy.md), [docs/methodology.md](docs/methodology.md) |
-| Cloud9 coaching workflow | Fearless rules engine, scout questions, series planner and stage sheets | [idea.md](idea.md), live app |
+| WebStorm (headless) | `inspect.sh` code inspections over `web/` as part of build-task acceptance | [docs/jetbrains.md](docs/jetbrains.md), stage-0 findings fixed |
+| Qodana | Static analysis gate on every push to main, green on all milestones | GitHub Actions runs, [qodana.yaml](qodana.yaml) |
+| GRID licensed data | 1,697 pro games 2025-2026: draft actions, players, macro positions | [docs/data-policy.md](docs/data-policy.md), [docs/methodology.md](docs/methodology.md) |
+| Cloud9 coaching workflow | The scout questions, Fearless rules engine, series planner and stage sheets | [idea.md](idea.md), live app |
 
-## How it fits together
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -50,10 +67,12 @@ flowchart LR
 
 Only aggregates and model parameters cross the data-policy boundary into `web/public/data`
 (6.9 MB of JSON, allowlisted and checked by tests). Raw GRID files, extracts and databases never enter
-the repo. The app has no server, no database, no runtime keys and no analytics: state lives in browser
-storage with JSON export and import, so it cannot break during judging.
+the repo. State lives in browser storage with JSON export and import, so a coach's prep survives
+flaky venue Wi-Fi and cannot break during judging.
 
 ## What a coach does with it
+
+Screenshots of every step: [demo/screenshots](demo/screenshots).
 
 1. **Scout the opponent.** Ban and pick heat by side, game number and patch window, first-pick
    priorities, player comfort pools, flex splits and Fearless shifts, every stat with its n.
@@ -71,44 +90,70 @@ storage with JSON export and import, so it cannot break during judging.
 5. **Read the map.** Opponent jungler pathing density from GRID positions (24x24 grid, first 240s),
    start-side splits, first-objective rates and timing histograms, filtered by jungler and champion.
 
-## JetBrains tooling in detail
+## Sponsors in detail
 
-### Junie
+### Junie (JetBrains CLI agent)
 
 Every feature, test and fix in this repo was written by headless Junie runs from task prompts with
-acceptance tests, on gemini-4-neon with high effort while JetBrains AI credits lasted, then on the
-Fireworks Nexus fallback under the owner's standing instruction. The conductor (Qwen Code) planned the
-tasks, reviewed every diff, ran the suites and committed. Large tasks were chunked into surgical
-prompts with explicit file scope and reading budgets, which turned an agent that looped on exploration
-into 2-9 minute reliable executions. A milestone review run produced 23 findings; all 23 were fixed
-and re-verified. The full audit trail, including failures and the model switch, is in
+acceptance tests. The conductor (Qwen Code) planned the tasks, reviewed every diff, ran the suites
+and committed. Large tasks were chunked into surgical prompts with explicit file scope and reading
+budgets, which turned an agent that looped on exploration into 1-9 minute reliable executions. A
+milestone review run produced 23 findings, from overlapping how-to-win cohorts to target-ban
+look-ahead; all 23 were fixed and re-verified with regression tests. Junie also read the domain
+contract in `.junie/rules/` on every run, which is how the Fearless engine stayed correct while the
+app grew. The full audit trail, including failures and the model switch, is in
 [docs/junie-log.md](docs/junie-log.md).
 
-### JetBrains AI and Air
+### JetBrains AI
 
-Usage was metered from the first run: per-task calls, tokens and cost in
-[docs/air-usage.md](docs/air-usage.md), including the credit-exhaustion switch to the Fireworks
-fallback and the exact token counts of every Nexus chunk.
+Junie ran on **gemini-4-neon** with high effort on the owner's JetBrains AI credits. When the balance
+ran out mid-build, the owner's standing fallback switched every later run to Fireworks Nexus (zero
+retention) and the build never stopped: the entire review-fix wave, planner, macro maps and hardening
+shipped on the fallback. Every run's calls, tokens and cost are itemized in
+[docs/air-usage.md](docs/air-usage.md), captured from Junie's per-run usage logs; Air CLI is installed
+on the VM for gateway-level metering.
 
-### PyCharm and the MCP server
+### PyCharm and its MCP server
 
-Agents called the running PyCharm through its MCP server for `lint_files`, `reformat_file` and
-`get_file_problems` on changed files during tasks, and the IDE session is captured in the demo footage.
-Setup and usage notes: [docs/jetbrains.md](docs/jetbrains.md).
+PyCharm 2026.3.1 ran on the build VM with the repo open and the uv Python 3.13 interpreter
+configured. Agents called it through its built-in MCP server for `lint_files`, `reformat_file` and
+`get_file_problems` on changed files during tasks, plus terminal runs of pytest inside the IDE; the
+inspection profile is committed under `.idea/`. The IDE session is captured in the demo footage, and
+the MCP call log with timestamps is in [docs/jetbrains.md](docs/jetbrains.md).
+
+### WebStorm (headless inspections)
+
+WebStorm's headless `inspect.sh` ran over `web/` as part of build-task acceptance, with `format.sh`
+for formatting. Its first findings were fixed at stage 0 (a workflow schema collision and a doc
+grammar nit), and the web scaffold task applied headless inspect fixes as part of its acceptance
+([docs/junie-log.md](docs/junie-log.md), T3). Setup notes:
+[docs/jetbrains.md](docs/jetbrains.md).
 
 ### Qodana
 
-Every push to main runs Qodana scan in GitHub Actions as a quality gate; all milestone pushes are green
-(the one environment failure, a uv cache permission issue, was root-caused and fixed in c7900d1).
+Every push to main runs a Qodana scan (`qodana.recommended` profile plus the Python community
+linter) in GitHub Actions as a quality gate; every milestone push is green. Config:
+[qodana.yaml](qodana.yaml), workflow: [.github/workflows/qodana-scan.yml](.github/workflows/qodana-scan.yml).
 
-## GRID data
+### GRID licensed data
 
 The licensed starter pack lives outside the repository and is read only by the pipeline
-(`STL_DATA_DIR`). Ingestion validates 1,697 games across 44 teams and 282 players, confirms the
-Fearless draft order and lockout semantics from the data itself, and derives recency-weighted
-aggregates per patch window, side and game-number bucket. The export step enforces the allowlist in
-[docs/data-policy.md](docs/data-policy.md) with negative tests, so no raw game data can ship to the
-web app. Statistics keep their sample sizes everywhere; low-sample habits are badged, never hidden.
+(`STL_DATA_DIR`). Ingestion streams 745 series without decompression and validates 1,697 games
+across 44 teams and 282 players, confirms the Fearless draft order and lockout semantics from the
+data itself, and derives recency-weighted aggregates per patch window, side and game-number bucket.
+The export step enforces the allowlist in [docs/data-policy.md](docs/data-policy.md) with negative
+tests, so no raw game data can ship to the web app. Statistics keep their sample sizes everywhere;
+low-sample habits are badged, never hidden. Methodology: [docs/methodology.md](docs/methodology.md).
+
+### Cloud9 coaching workflow
+
+The product is shaped around what a head coach actually checks. The scout answers the two named
+questions first (what do they ban, what do they pick first) and splits every answer by game number,
+because Fearless makes game 3 a different draft than game 1. The engine models the exact 2026
+format, including the first-selection rule confirmed from the data (red side drafts first in 141 of
+212 LCS 2026 games). Denial value decays across the games that remain, the planner inherits lockouts
+per win/lose branch, and the print sheet is what goes to the stage. Every recommendation carries its
+evidence and n, because a professional coach will check it.
 
 ## Running it
 
